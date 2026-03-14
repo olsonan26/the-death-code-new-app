@@ -1,0 +1,1 @@
+const MM_DESCRIPTIONS = {};\n

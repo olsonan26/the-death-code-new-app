@@ -1,0 +1,20 @@
+# Supabase project config
+# Docs: https://supabase.com/docs/guides/cli/config
+
+[api]
+# Port to use for the local Supabase API
+port = 54321
+
+[db]
+# Port to use for the local database
+port = 54322
+
+[studio]
+# Port to use for Supabase Studio
+port = 54323
+
+# ─── Edge Function Settings ───────────────────────────────────
+# Disables Supabase JWT verification for this function so that
+# it can handle its own auth via the x-sync-secret header.
+[functions.google-docs-blog-sync]
+verify_jwt = false

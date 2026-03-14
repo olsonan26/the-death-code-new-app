@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Case Studies | PY Cycle — Lettrology Insights</title>
+    <meta name="description"
+        content="Real stories, deep insights, and Lettrology case studies. Articles written by a practising numerologist on Personal Years, relationships, and vibrational identity." />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@300;400;600;700;800&display=swap"
+        rel="stylesheet" />
+
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="case-studies.css" />
+    <link rel="stylesheet" href="chart.css" />
+    <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet" />
+</head>
+
+<body>
+
+    <!-- ── Ambient Background ─────────────────────────────── -->
+    <div class="bg-canvas" aria-hidden="true">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+
+    <!-- ── Constellation SVG Thread ───────────────────────── -->
+    <svg class="constellation-bg" aria-hidden="true" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+        <line class="thread thread-1" x1="60" y1="180" x2="400" y2="320" />
+        <line class="thread thread-2" x1="400" y1="320" x2="780" y2="210" />
+        <line class="thread thread-3" x1="780" y1="210" x2="1100" y2="400" />
+        <line class="thread thread-4" x1="1100" y1="400" x2="1380" y2="260" />
+        <circle class="star" cx="60" cy="180" r="2" />
+        <circle class="star" cx="400" cy="320" r="2" />
+        <circle class="star" cx="780" cy="210" r="2.5" />
+        <circle class="star" cx="1100" cy="400" r="2" />
+        <circle class="star" cx="1380" cy="260" r="2" />
+    </svg>
+
+    <!-- ── Header ─────────────────────────────────────────── -->
+    <header class="site-header" id="site-header">
+        <div class="header-inner">
+            <span class="logo-mark" aria-label="Personal Year Cycle">✦ PY Cycle</span>
+            <p class="header-tagline">Lettrology · Clarity · Direction</p>
+        </div>
+        <nav class="site-nav" aria-label="Site Navigation">
+            <a href="index.html" class="nav-tab">✦ Personal Year</a>
+            <a href="case-studies.html" class="nav-tab nav-tab--active" aria-current="page">📖 Case Studies</a>
+            <a href="forensic.html" class="nav-tab">💀 Forensic Chart</a>
+        </nav>
+    </header>
+
+    <!-- ── Main ─────────────────────────────────────────── -->
+    <main class="cs-main" id="cs-main">
+
+        <!-- Page Hero -->
+        <section class="cs-hero" aria-labelledby="cs-headline">
+            <h1 id="cs-headline" class="cs-hero__h1">Case Studies</h1>
+            <p class="cs-hero__sub">Real insights, real stories — and an automatic chart generator for any name &amp; birthday.</p>
+        </section>
+
+
+        <!-- ── Loading State ────────────────────────────── -->
+        <div id="blog-loading" class="cs-loading" aria-live="polite">
+            <div class="cs-loading__spinner"></div>
+            <p>Loading articles…</p>
+        </div>
+
+        <!-- ── Empty State ──────────────────────────────── -->
+        <div id="blog-empty" class="cs-more-coming hidden" aria-live="polite">
+            <div class="cs-more-coming__inner">
+                <span class="cs-more-coming__icon" aria-hidden="true">✦</span>
+                <p class="cs-more-coming__text">New articles are coming soon — check back shortly.</p>
+            </div>
+        </div>
+
+        <!-- ── Featured Post (first post) ──────────────── -->
+        <div id="blog-featured"></div>
+
+        <!-- ── Article Grid ──────────────────────────────── -->
+        <section id="blog-grid" class="cs-grid" aria-label="Case study articles"></section>
+
+        <!-- ── More Coming ──────────────────────────────── -->
+        <div id="blog-more" class="cs-more-coming hidden" aria-label="More articles coming soon">
+            <div class="cs-more-coming__inner">
+                <span class="cs-more-coming__icon" aria-hidden="true">✦</span>
+                <p class="cs-more-coming__text">More articles are added regularly — check back soon.</p>
+            </div>
+        </div>
+
+    </main><!-- /cs-main -->
+
+    <footer class="site-footer">
+        <p>© <span id="footer-year"></span> Personal Year Cycle · Yearly Insight</p>
+    </footer>
+
+
+    <!-- ── Supabase JS ─────────────────────────────────── -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+
+    <script>
+        document.getElementById('footer-year').textContent = new Date().getFullYear();
+
+        // ── Supabase Config ──────────────────────────────
+        const SUPABASE_URL = 'https://xranhvfivkztvnyqsngy.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_gdTViu0AYjAyzk9MOEzy5Q_FFJEEKA-';
+        const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // ── Helpers ──────────────────────────────────────
+        function formatDate(iso) {
+            if (!iso) return '';
+            return new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+        }
+
+        function readTime(html) {
+            const words = (html || '').replace(/<[^>]+>/g, '').split(/\s+/).length;
+            return Math.max(1, Math.round(words / 200));
+        }
+
+        function getCategoryTag(post) {
+            const title = (post.title || '').toLowerCase();
+            if (title.includes('compat') || title.includes('match') || title.includes('partner')) return { label: 'Compatibility', cls: 'cs-tag--purple' };
+            if (title.includes('child') || title.includes('parent')) return { label: 'Parenting', cls: 'cs-tag--teal' };
+            if (title.includes('purpose') || title.includes('who am i') || title.includes('stress')) return { label: 'Purpose', cls: '' };
+            return { label: 'Personal Year', cls: '' };
+        }
+
+        // ── Render Featured ──────────────────────────────
+        function renderFeatured(post) {
+            const tag = getCategoryTag(post);
+            const cover = post.cover_image_url || 'https://images.unsplash.com/photo-1464697397168-3c9a93ad5b02?w=900&auto=format&fit=crop&q=80';
+            return `
+        <article class="cs-featured" aria-label="Featured case study article">
+          <div class="cs-featured__image-wrap">
+            <img src="${cover}" alt="${post.title}" class="cs-featured__image" width="900" height="500" loading="eager" />
+            <div class="cs-featured__image-overlay" aria-hidden="true"></div>
+          </div>
+          <div class="cs-featured__body">
+            <span class="cs-tag ${tag.cls}">${tag.label}</span>
+            <h2 class="cs-featured__title">${post.title}</h2>
+            <p class="cs-featured__meta"><time datetime="${post.published_at || post.created_at}">${formatDate(post.published_at || post.created_at)}</time> · ${readTime(post.content_html)} min read</p>
+            <p class="cs-featured__excerpt">${post.excerpt || ''}</p>
+            <a href="blog-post.html?slug=${encodeURIComponent(post.slug)}" class="cs-read-btn" aria-label="Read: ${post.title}">Read Full Article <span aria-hidden="true">→</span></a>
+          </div>
+        </article>`;
+        }
+
+        // ── Render Card ──────────────────────────────────
+        function renderCard(post) {
+            const tag = getCategoryTag(post);
+            const cover = post.cover_image_url || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=600&auto=format&fit=crop&q=80';
+            return `
+        <article class="cs-card">
+          <div class="cs-card__image-wrap">
+            <img src="${cover}" alt="${post.title}" class="cs-card__image" width="600" height="340" loading="lazy" />
+          </div>
+          <div class="cs-card__body">
+            <span class="cs-tag ${tag.cls}">${tag.label}</span>
+            <h2 class="cs-card__title">${post.title}</h2>
+            <p class="cs-card__meta"><time datetime="${post.published_at || post.created_at}">${formatDate(post.published_at || post.created_at)}</time> · ${readTime(post.content_html)} min read</p>
+            <p class="cs-card__excerpt">${post.excerpt || ''}</p>
+            <a href="blog-post.html?slug=${encodeURIComponent(post.slug)}" class="cs-read-btn cs-read-btn--sm">Read Article →</a>
+          </div>
+        </article>`;
+        }
+
+        // ── Load Posts ────────────────────────────────────
+        async function loadPosts() {
+            const loading = document.getElementById('blog-loading');
+            const empty = document.getElementById('blog-empty');
+            const featured = document.getElementById('blog-featured');
+            const grid = document.getElementById('blog-grid');
+            const more = document.getElementById('blog-more');
+
+            try {
+                const { data: posts, error } = await sb
+                    .from('blog_posts')
+                    .select('id, title, slug, excerpt, cover_image_url, published_at, created_at, content_html, status')
+                    .eq('status', 'published')
+                    .order('published_at', { ascending: false, nullsFirst: false });
+
+                loading.classList.add('hidden');
+
+                if (error) throw error;
+
+                if (!posts || posts.length === 0) {
+                    empty.classList.remove('hidden');
+                    return;
+                }
+
+                const [first, ...rest] = posts;
+                featured.innerHTML = renderFeatured(first);
+
+                if (rest.length > 0) {
+                    grid.innerHTML = rest.map(renderCard).join('');
+                    more.classList.remove('hidden');
+                }
+
+            } catch (err) {
+                loading.innerHTML = `<p class="cs-error">Could not load articles. Please try again later.</p>`;
+                console.error('Blog load error:', err);
+            }
+        }
+
+        loadPosts();
+    </script>
+
+</body>
+
+</html>

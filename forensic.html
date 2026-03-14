@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Generate Forensic Chart | PY Cycle</title>
+    <meta name="description" content="Generate forensic numerology charts to isolate target date signatures." />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@300;400;600;700;800&display=swap"
+        rel="stylesheet" />
+
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="case-studies.css" />
+    <link rel="stylesheet" href="chart.css" />
+    <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet" />
+</head>
+
+<body>
+
+    <!-- ── Ambient Background ─────────────────────────────── -->
+    <div class="bg-canvas" aria-hidden="true">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+
+    <header class="site-header" id="site-header">
+        <div class="header-inner">
+            <span class="logo-mark" aria-label="Personal Year Cycle">✦ PY Cycle</span>
+            <p class="header-tagline">Lettrology · Clarity · Direction</p>
+        </div>
+        <nav class="site-nav" aria-label="Site Navigation">
+            <a href="index.html" class="nav-tab">✦ Personal Year</a>
+            <a href="case-studies.html" class="nav-tab">📖 Case Studies</a>
+            <a href="forensic.html" class="nav-tab nav-tab--active" aria-current="page">💀 Generate Forensic Chart</a>
+        </nav>
+    </header>
+
+    <main class="cs-main" id="cs-main">
+        <section class="cs-hero" aria-labelledby="cs-headline">
+            <h1 id="cs-headline" class="cs-hero__h1">Forensic Calculator</h1>
+            <p class="cs-hero__sub">Generate precise timelines and instantly isolate the numerological signatures for a specific date and time.</p>
+        </section>
+
+        <!-- ── Automatic Chart Generator ──────────────────── -->
+        <section class="cs-chart-section" aria-labelledby="cs-chart-headline" id="cs-chart-section">
+
+            <div class="cs-chart-input-card">
+                <h2 id="cs-chart-headline">⟁ Forensic Calculator</h2>
+                <p class="cs-card-sub" style="margin-bottom:20px;">Enter the subject's birth details, then choose your chart mode.</p>
+
+                <!-- ── Mode Toggle ──────────────────────────── -->
+                <div id="cs-mode-toggle" style="display:flex; gap:0; border:1px solid rgba(255,255,255,0.15); border-radius:10px; overflow:hidden; margin-bottom:24px;">
+                    <button type="button" id="mode-btn-all" class="cs-mode-btn cs-mode-btn--active" style="flex:1; padding:12px 8px; background:rgba(252,231,80,0.12); border:none; color:#fce750; font-weight:600; font-size:13px; cursor:pointer; transition:all 0.2s; border-right:1px solid rgba(255,255,255,0.1);">
+                        ✦ All Patterns
+                        <div style="font-size:10px; opacity:0.7; font-weight:400; margin-top:2px;">Full populated chart</div>
+                    </button>
+                    <button type="button" id="mode-btn-forensic" class="cs-mode-btn" style="flex:1; padding:12px 8px; background:transparent; border:none; color:rgba(255,255,255,0.5); font-weight:600; font-size:13px; cursor:pointer; transition:all 0.2s;">
+                        💀 Forensic Focus
+                        <div style="font-size:10px; opacity:0.7; font-weight:400; margin-top:2px;">Zoom in on target date</div>
+                    </button>
+                </div>
+
+                <form class="cs-chart-form" id="cs-chart-form" novalidate>
+                    <!-- Personal Info -->
+                    <div style="border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:16px; margin-bottom:16px;">
+                        <h3 style="color:#fce750; font-size:14px; margin-bottom:12px; text-transform:uppercase; letter-spacing:1px;">Subject Details</h3>
+                        <div class="cs-form-group cs-form-group--name">
+                            <label for="cs-name">Full Name (as on birth certificate)</label>
+                            <input type="text" id="cs-name" name="name" placeholder="e.g. John Michael Smith" autocomplete="name" spellcheck="false" />
+                        </div>
+                        <div style="display:flex; gap:12px; margin-top:12px;">
+                            <div class="cs-form-group" style="flex:1;">
+                                <label for="cs-month">Birth Month</label>
+                                <input type="number" id="cs-month" name="month" placeholder="1–12" min="1" max="12" />
+                            </div>
+                            <div class="cs-form-group" style="flex:1;">
+                                <label for="cs-day">Birth Day</label>
+                                <input type="number" id="cs-day" name="day" placeholder="1–31" min="1" max="31" />
+                            </div>
+                            <div class="cs-form-group" style="flex:1;">
+                                <label for="cs-year">Birth Year</label>
+                                <input type="number" id="cs-year" name="year" placeholder="e.g. 1975" min="1850" max="2026" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Target Event Details (hidden in All Patterns mode) -->
+                    <div id="cs-target-section" style="display:none; transition:all 0.3s;">
+                        <h3 style="color:#ef4444; font-size:14px; margin-bottom:12px; text-transform:uppercase; letter-spacing:1px;">Target Event</h3>
+                        <div style="display:flex; gap:12px;">
+                            <div class="cs-form-group" style="flex:1;">
+                                <label for="f-month" style="color:rgba(239, 68, 68, 0.8)">Target Month</label>
+                                <input type="number" id="f-month" placeholder="1-12" min="1" max="12" />
+                            </div>
+                            <div class="cs-form-group" style="flex:1;">
+                                <label for="f-day" style="color:rgba(239, 68, 68, 0.8)">Target Day</label>
+                                <input type="number" id="f-day" placeholder="1-31" min="1" max="31" />
+                            </div>
+                            <div class="cs-form-group" style="flex:1;">
+                                <label for="f-year" style="color:rgba(239, 68, 68, 0.8)">Target Year</label>
+                                <input type="number" id="f-year" placeholder="e.g. 2015" />
+                            </div>
+                        </div>
+                        <div class="cs-form-group" style="margin-top:12px;">
+                            <label for="f-time" style="color:rgba(239, 68, 68, 0.8)">Time of Event (Optional)</label>
+                            <input type="time" id="f-time" style="width:100%" />
+                        </div>
+                    </div>
+
+                    <button type="submit" class="cs-chart-submit" id="cs-chart-btn" style="background:rgba(252,231,80,0.15); border-color:#fce750; color:#fce750; font-weight:700; margin-top:24px;">
+                        ✦ Generate Chart
+                    </button>
+                </form>
+                <p class="cs-form-error" id="cs-form-error" aria-live="polite"></p>
+            </div>
+
+            <!-- Chart output renders here -->
+            <div id="cr-chart-result"></div>
+
+        </section>
+    </main>
+
+    <!-- ── Chart Engine + Renderer ──────────────────────── -->
+    <script src="chart-engine.js?v=14"></script>
+    <script src="chart-renderer.js?v=14"></script>
+    <link rel="stylesheet" href="chart.css?v=14" />
+
+    <!-- ── Form Logic ────────────────────────────────────── -->
+    <script>
+    (function() {
+        const form      = document.getElementById('cs-chart-form');
+        const errEl     = document.getElementById('cs-form-error');
+        const resultEl  = document.getElementById('cr-chart-result');
+        const submitBtn = document.getElementById('cs-chart-btn');
+        const targetSec = document.getElementById('cs-target-section');
+        const modeBtnAll      = document.getElementById('mode-btn-all');
+        const modeBtnForensic = document.getElementById('mode-btn-forensic');
+
+        if (!form) return;
+
+        // ── Mode state ────────────────────────────────────
+        let isForensicMode = false;
+
+        function setMode(forensic) {
+            isForensicMode = forensic;
+
+            if (forensic) {
+                // Forensic / Death Focus mode
+                modeBtnForensic.style.background = 'rgba(239,68,68,0.15)';
+                modeBtnForensic.style.color = '#ef4444';
+                modeBtnAll.style.background = 'transparent';
+                modeBtnAll.style.color = 'rgba(255,255,255,0.5)';
+                targetSec.style.display = 'block';
+                submitBtn.style.background = 'rgba(239,68,68,0.2)';
+                submitBtn.style.borderColor = '#ef4444';
+                submitBtn.style.color = '#ef4444';
+                submitBtn.innerHTML = '💀 Generate Forensic Trace';
+            } else {
+                // All Patterns mode
+                modeBtnAll.style.background = 'rgba(252,231,80,0.12)';
+                modeBtnAll.style.color = '#fce750';
+                modeBtnForensic.style.background = 'transparent';
+                modeBtnForensic.style.color = 'rgba(255,255,255,0.5)';
+                targetSec.style.display = 'none';
+                submitBtn.style.background = 'rgba(252,231,80,0.15)';
+                submitBtn.style.borderColor = '#fce750';
+                submitBtn.style.color = '#fce750';
+                submitBtn.innerHTML = '✦ Generate Full Chart';
+            }
+        }
+
+        modeBtnAll.addEventListener('click', () => setMode(false));
+        modeBtnForensic.addEventListener('click', () => setMode(true));
+
+        // ── Chart Generation ──────────────────────────────
+        function runGeneration() {
+            errEl.style.display = 'none';
+            errEl.textContent = '';
+
+            const name  = document.getElementById('cs-name').value.trim();
+            const month = parseInt(document.getElementById('cs-month').value, 10);
+            const day   = parseInt(document.getElementById('cs-day').value, 10);
+            const year  = parseInt(document.getElementById('cs-year').value, 10);
+
+            if (!name || isNaN(month) || isNaN(day) || isNaN(year)) {
+                errEl.textContent = 'Please enter valid subject name and date of birth details.';
+                errEl.style.display = 'block';
+                return;
+            }
+
+            let fInfo = null;
+
+            if (isForensicMode) {
+                const fMonth = parseInt(document.getElementById('f-month').value, 10);
+                const fDay   = parseInt(document.getElementById('f-day').value, 10);
+                const fYear  = parseInt(document.getElementById('f-year').value, 10);
+                const fTime  = document.getElementById('f-time').value;
+
+                if (isNaN(fMonth) || isNaN(fDay) || isNaN(fYear)) {
+                    errEl.textContent = 'Please enter the exact Target Month, Day, and Year for the forensic trace.';
+                    errEl.style.display = 'block';
+                    return;
+                }
+
+                let timeSum = null;
+                if (fTime) {
+                    let [hours, minutes] = fTime.split(':').map(Number);
+                    let displayHours = hours % 12 || 12;
+                    let rawSum = String(displayHours).split('').map(Number).reduce((a, b) => a + b, 0) +
+                                 String(minutes).split('').map(Number).reduce((a, b) => a + b, 0);
+                    timeSum = E.reduceToSingle(rawSum);
+                    const trail = E.compoundTrail(rawSum);
+                    const pnMatch = trail.split('/').slice(0,-1).find(v => ['11','13','16','9','7','19'].includes(v));
+                    if (pnMatch) timeSum = parseInt(pnMatch);
+                }
+
+                fInfo = { month: fMonth, day: fDay, year: fYear, timeSum, timeRaw: fTime };
+            }
+
+            // Render chart
+            try {
+                resultEl.innerHTML = window.ChartRenderer.renderFullChart(name, day, month, year, fInfo);
+                const newSlider = resultEl.querySelector('#cr-year-slider');
+                if (newSlider && fInfo) {
+                    newSlider.value = fInfo.year;
+                }
+                window.ChartRenderer.wireChartInteractions(resultEl);
+                // Scroll chart into view
+                resultEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } catch (err) {
+                console.error(err);
+                errEl.textContent = 'Error generating chart. Please check console.';
+                errEl.style.display = 'block';
+            }
+        }
+
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            runGeneration();
+        });
+    })();
+    </script>
+</body>
+</html>

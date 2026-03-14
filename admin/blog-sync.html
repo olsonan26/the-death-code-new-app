@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Blog Sync Admin | PY Cycle</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@300;400;600;700;800&display=swap"
+        rel="stylesheet" />
+
+    <link rel="stylesheet" href="../style.css" />
+    <style>
+        .admin-wrap {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .admin-card {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.10);
+            border-radius: 20px;
+            padding: 40px 48px;
+            width: 100%;
+            max-width: 560px;
+            backdrop-filter: blur(16px);
+        }
+
+        .admin-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 6px;
+        }
+
+        .admin-sub {
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 0.9rem;
+            margin-bottom: 32px;
+        }
+
+        .admin-label {
+            display: block;
+            font-size: 0.78rem;
+            font-weight: 600;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.5);
+            margin-bottom: 8px;
+        }
+
+        .admin-input {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 10px;
+            padding: 12px 16px;
+            color: #fff;
+            font-family: 'Inter', monospace;
+            font-size: 0.9rem;
+            outline: none;
+            margin-bottom: 24px;
+            transition: border-color .2s;
+            box-sizing: border-box;
+        }
+
+        .admin-input:focus {
+            border-color: rgba(135, 22, 217, 0.6);
+        }
+
+        .admin-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #8716d9 0%, #00bfff 100%);
+            color: #fff;
+            border: none;
+            border-radius: 12px;
+            padding: 14px 24px;
+            font-family: 'Outfit', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: opacity .2s, transform .15s;
+            letter-spacing: .04em;
+        }
+
+        .admin-btn:hover:not(:disabled) {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+
+        .admin-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .admin-status {
+            margin-top: 24px;
+            padding: 16px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            line-height: 1.6;
+            display: none;
+        }
+
+        .admin-status.success {
+            background: rgba(0, 191, 100, 0.12);
+            border: 1px solid rgba(0, 191, 100, 0.25);
+            color: rgba(0, 200, 120, 0.9);
+            display: block;
+        }
+
+        .admin-status.error {
+            background: rgba(255, 60, 60, 0.12);
+            border: 1px solid rgba(255, 60, 60, 0.25);
+            color: rgba(255, 100, 100, 0.9);
+            display: block;
+        }
+
+        .admin-status.loading {
+            background: rgba(135, 22, 217, 0.12);
+            border: 1px solid rgba(135, 22, 217, 0.25);
+            color: rgba(180, 130, 255, 0.9);
+            display: block;
+        }
+
+        .admin-status ul {
+            margin: 8px 0 0 16px;
+            padding: 0;
+        }
+
+        .admin-history {
+            margin-top: 28px;
+        }
+
+        .admin-history__title {
+            font-size: 0.78rem;
+            font-weight: 600;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.35);
+            margin-bottom: 12px;
+        }
+
+        .admin-log {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .admin-log li {
+            font-size: 0.82rem;
+            color: rgba(255, 255, 255, 0.45);
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .log-ok {
+            color: rgba(0, 200, 120, 0.7);
+        }
+
+        .log-err {
+            color: rgba(255, 100, 100, 0.7);
+        }
+
+        .admin-back {
+            margin-top: 24px;
+            text-align: center;
+        }
+
+        .admin-back a {
+            color: rgba(255, 255, 255, 0.3);
+            font-size: 0.82rem;
+            text-decoration: none;
+            transition: color .2s;
+        }
+
+        .admin-back a:hover {
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .remember-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 24px;
+        }
+
+        .remember-row input[type=checkbox] {
+            accent-color: #8716d9;
+        }
+
+        .remember-row label {
+            font-size: 0.82rem;
+            color: rgba(255, 255, 255, 0.45);
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="bg-canvas" aria-hidden="true">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+
+    <div class="admin-wrap">
+        <div class="admin-card">
+            <h1 class="admin-title">✦ Blog Sync</h1>
+            <p class="admin-sub">Trigger a Google Docs → Supabase sync for your Case Studies / Blog.</p>
+
+            <label for="sync-secret" class="admin-label">Sync Secret Key</label>
+            <input type="password" id="sync-secret" class="admin-input" placeholder="Enter your SYNC_SECRET…"
+                autocomplete="current-password" />
+
+            <div class="remember-row">
+                <input type="checkbox" id="remember-secret" />
+                <label for="remember-secret">Remember secret in this browser</label>
+            </div>
+
+            <button class="admin-btn" id="sync-btn" onclick="runSync()">
+                🔄 Run Sync Now
+            </button>
+
+            <div id="sync-status" class="admin-status" role="alert" aria-live="polite"></div>
+
+            <div class="admin-history" id="sync-history" style="display:none">
+                <p class="admin-history__title">Recent Syncs</p>
+                <ul class="admin-log" id="sync-log"></ul>
+            </div>
+        </div>
+
+        <div class="admin-back">
+            <a href="../case-studies.html">← Back to Case Studies</a>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://xranhvfivkztvnyqsngy.supabase.co';
+        const EDGE_FUNCTION_URL = `${SUPABASE_URL}/functions/v1/google-docs-blog-sync`;
+        const LOG_KEY = 'pycycle_sync_log';
+        const SECRET_KEY = 'pycycle_sync_secret';
+
+        // Restore remembered secret
+        const stored = localStorage.getItem(SECRET_KEY);
+        if (stored) { document.getElementById('sync-secret').value = stored; document.getElementById('remember-secret').checked = true; }
+
+        function addLog(entry) {
+            const logs = JSON.parse(localStorage.getItem(LOG_KEY) || '[]');
+            logs.unshift(entry);
+            localStorage.setItem(LOG_KEY, JSON.stringify(logs.slice(0, 20)));
+            renderLogs();
+        }
+
+        function renderLogs() {
+            const logs = JSON.parse(localStorage.getItem(LOG_KEY) || '[]');
+            if (!logs.length) return;
+            const el = document.getElementById('sync-log');
+            const hist = document.getElementById('sync-history');
+            hist.style.display = 'block';
+            el.innerHTML = logs.slice(0, 5).map(l => `
+        <li>
+          <span>${new Date(l.ts).toLocaleString()}</span>
+          <span class="${l.ok ? 'log-ok' : 'log-err'}">${l.ok ? `✓ ${l.synced} synced, ${l.archived} archived` : '✗ ' + l.error}</span>
+        </li>`).join('');
+        }
+
+        renderLogs();
+
+        async function runSync() {
+            const secret = document.getElementById('sync-secret').value.trim();
+            const remember = document.getElementById('remember-secret').checked;
+            const btn = document.getElementById('sync-btn');
+            const status = document.getElementById('sync-status');
+
+            if (!secret) {
+                status.className = 'admin-status error';
+                status.textContent = 'Please enter your SYNC_SECRET key.';
+                return;
+            }
+
+            if (remember) localStorage.setItem(SECRET_KEY, secret);
+            else localStorage.removeItem(SECRET_KEY);
+
+            btn.disabled = true;
+            btn.textContent = '⏳ Syncing…';
+            status.className = 'admin-status loading';
+            status.textContent = 'Contacting Google Drive and syncing posts into Supabase…';
+
+            try {
+                const res = await fetch(EDGE_FUNCTION_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'x-sync-secret': secret },
+                });
+                const data = await res.json();
+
+                if (!res.ok) {
+                    throw new Error(data.error || `HTTP ${res.status}`);
+                }
+
+                let msg = `✅ Sync complete at ${new Date(data.timestamp).toLocaleTimeString()}\n`;
+                msg += `• ${data.synced} post(s) synced\n`;
+                msg += `• ${data.archived} post(s) archived`;
+                if (data.errors?.length) msg += `\n\n⚠️ Errors:\n${data.errors.join('\n')}`;
+
+                status.className = 'admin-status success';
+                status.style.whiteSpace = 'pre-line';
+                status.textContent = msg;
+
+                addLog({ ts: data.timestamp, ok: true, synced: data.synced, archived: data.archived });
+
+            } catch (e) {
+                status.className = 'admin-status error';
+                status.textContent = `❌ Sync failed: ${e.message}`;
+                addLog({ ts: new Date().toISOString(), ok: false, error: e.message });
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '🔄 Run Sync Now';
+            }
+        }
+
+        // Allow Enter key to trigger sync in the password field
+        document.getElementById('sync-secret').addEventListener('keydown', e => { if (e.key === 'Enter') runSync(); });
+    </script>
+
+</body>
+
+</html>

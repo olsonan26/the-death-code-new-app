@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Personal Year Cycle | Discover Your Vibrational Blueprint</title>
+    <meta name="description"
+        content="Reveal your Personal Year number for 2026 and unlock the cosmic roadmap guiding your year. Free numerology reading with premium insight." />
+
+    <!-- Preconnect for font performance -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@300;400;600;700;800&display=swap"
+        rel="stylesheet" />
+
+    <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+
+    <!-- ── Ambient Background ─────────────────────────────── -->
+    <div class="bg-canvas" aria-hidden="true">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+
+    <!-- ── Constellation SVG Thread ───────────────────────── -->
+    <svg class="constellation-bg" aria-hidden="true" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+        <line class="thread thread-1" x1="60" y1="180" x2="400" y2="320" />
+        <line class="thread thread-2" x1="400" y1="320" x2="780" y2="210" />
+        <line class="thread thread-3" x1="780" y1="210" x2="1100" y2="400" />
+        <line class="thread thread-4" x1="1100" y1="400" x2="1380" y2="260" />
+        <circle class="star" cx="60" cy="180" r="2" />
+        <circle class="star" cx="400" cy="320" r="2" />
+        <circle class="star" cx="780" cy="210" r="2.5" />
+        <circle class="star" cx="1100" cy="400" r="2" />
+        <circle class="star" cx="1380" cy="260" r="2" />
+    </svg>
+
+    <!-- ── Header ─────────────────────────────────────────── -->
+    <header class="site-header" id="site-header">
+        <div class="header-inner">
+            <span class="logo-mark" aria-label="Personal Year Cycle">✦ PY Cycle</span>
+            <p class="header-tagline">Lettrology · Clarity · Direction</p>
+        </div>
+        <nav class="site-nav" aria-label="Site Navigation">
+            <a href="index.html" class="nav-tab nav-tab--active" aria-current="page">✦ Personal Year</a>
+            <a href="case-studies.html" class="nav-tab">📖 Case Studies</a>
+            <a href="forensic.html" class="nav-tab">💀 Forensic Chart</a>
+        </nav>
+    </header>
+
+    <!-- ── Main App ───────────────────────────────────────── -->
+    <main class="app-main" id="app-main">
+
+        <!-- Hero Text -->
+        <section class="hero-text" id="hero-section" aria-labelledby="hero-headline">
+            <h1 id="hero-headline" class="hero-h1">Your Year Has a&nbsp;Blueprint.</h1>
+            <p class="hero-sub">Discover the hidden vibrational frequency driving your 2026!</p>
+
+            <!-- ── STATE 1: Form Card ──────────────────────────── -->
+            <div class="card" id="card-form" role="region" aria-label="Personal Year Calculator Form">
+                <div class="card-noise" aria-hidden="true"></div>
+
+                <div class="card-header">
+                    <h2 class="card-title">Reveal What This Year Looks Like For You</h2>
+                    <p class="card-subtitle">A Road Map For The Current Year! Enter your details below to begin.</p>
+                </div>
+
+                <form id="py-form" novalidate autocomplete="off">
+
+                    <!-- Name Row -->
+                    <div class="form-row form-row--three">
+                        <div class="field-group">
+                            <label for="firstName" class="field-label">First Name <span class="req"
+                                    aria-hidden="true">*</span></label>
+                            <input type="text" id="firstName" name="firstName" class="field-input"
+                                placeholder="e.g. Sarah" required autocomplete="given-name" aria-required="true"
+                                aria-describedby="firstName-error" />
+                            <span class="field-error" id="firstName-error" role="alert" aria-live="polite"></span>
+                        </div>
+
+                        <div class="field-group">
+                            <label for="middleName" class="field-label">Middle Name(s) <span
+                                    class="opt">(optional)</span></label>
+                            <input type="text" id="middleName" name="middleName" class="field-input"
+                                placeholder="e.g. Anne" autocomplete="additional-name" />
+                        </div>
+
+                        <div class="field-group">
+                            <label for="lastName" class="field-label">Last Name <span class="req"
+                                    aria-hidden="true">*</span></label>
+                            <input type="text" id="lastName" name="lastName" class="field-input"
+                                placeholder="e.g. Johnson" required autocomplete="family-name" aria-required="true"
+                                aria-describedby="lastName-error" />
+                            <span class="field-error" id="lastName-error" role="alert" aria-live="polite"></span>
+                        </div>
+                    </div>
+
+                    <!-- DOB + Email Row -->
+                    <div class="form-row form-row--two">
+                        <div class="field-group">
+                            <label for="dob" class="field-label">Date of Birth <span class="req"
+                                    aria-hidden="true">*</span></label>
+                            <input type="date" id="dob" name="dob" class="field-input field-input--date" required
+                                aria-required="true" aria-describedby="dob-error" />
+                            <span class="field-error" id="dob-error" role="alert" aria-live="polite"></span>
+                        </div>
+
+                        <div class="field-group">
+                            <label for="email" class="field-label">Email Address <span class="req"
+                                    aria-hidden="true">*</span></label>
+                            <input type="email" id="email" name="email" class="field-input"
+                                placeholder="you@example.com" required autocomplete="email" aria-required="true"
+                                aria-describedby="email-error email-helper" />
+                            <span class="field-helper" id="email-helper">We'll email a copy of your result.</span>
+                            <span class="field-error" id="email-error" role="alert" aria-live="polite"></span>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="submit-btn" class="btn-primary">
+                        <span class="btn-text">Reveal My Personal Year</span>
+                        <span class="btn-icon" aria-hidden="true">✦</span>
+                    </button>
+
+                </form>
+            </div><!-- /card-form -->
+
+
+            <!-- ── STATE 2: Loading Card ───────────────────────── -->
+            <div class="card card--loading hidden" id="card-loading" role="region"
+                aria-label="Calculating your Personal Year" aria-live="polite">
+                <div class="card-noise" aria-hidden="true"></div>
+
+                <div class="loading-inner">
+                    <div class="spinner-wrap" aria-hidden="true">
+                        <div class="spinner-ring spinner-ring--outer"></div>
+                        <div class="spinner-ring spinner-ring--inner"></div>
+                        <div class="spinner-halo" aria-hidden="true"></div>
+                    </div>
+
+                    <p class="loading-status" id="loading-status" aria-live="polite" aria-atomic="true">
+                        Reading the vibrational field…
+                    </p>
+
+                    <!-- Signal shimmer -->
+                    <div class="signal-shimmer" aria-hidden="true">
+                        <span></span><span></span><span></span><span></span><span></span>
+                    </div>
+                </div>
+            </div><!-- /card-loading -->
+
+
+            <!-- ── STATE 3 + 4: Results Card ──────────────────── -->
+            <div class="card card--results hidden" id="card-results" role="region"
+                aria-label="Your Personal Year Results">
+                <div class="card-noise" aria-hidden="true"></div>
+
+                <!-- Results header -->
+                <div class="results-header">
+                    <p class="results-greeting" id="results-greeting">Hello,</p>
+
+                    <!-- Halo Ring + PY Number -->
+                    <div class="halo-wrap" id="halo-wrap" aria-hidden="true">
+                        <div class="halo-ring"></div>
+                        <div class="halo-glow"></div>
+                        <div class="py-number" id="py-number" aria-label="Personal Year Number">—</div>
+                    </div>
+                    <p class="py-label" id="py-label">Personal Year for <span id="py-year"></span></p>
+                </div>
+
+                <!-- Typewriter description -->
+                <div class="results-body" id="results-body">
+                    <!-- Constellation thread for results state -->
+                    <svg class="thread-results" aria-hidden="true" viewBox="0 0 700 4" preserveAspectRatio="none">
+                        <line class="thread-draw" x1="0" y1="2" x2="700" y2="2" stroke-dasharray="700"
+                            stroke-dashoffset="700" />
+                    </svg>
+
+                    <div class="typewriter-container" id="typewriter-container" aria-live="polite" aria-atomic="false">
+                        <div class="typewriter-text" id="typewriter-text"></div>
+                        <span class="cursor" id="tw-cursor" aria-hidden="true">|</span>
+                    </div>
+                </div>
+
+                <!-- ── Monthly Breakdown Accordion ───────── -->
+                <div class="monthly-accordion hidden" id="monthly-accordion" aria-label="Monthly Guidance">
+                    <div class="monthly-accordion__header">
+                        <span class="monthly-accordion__icon" aria-hidden="true">🗓</span>
+                        <h2 class="monthly-accordion__title">Monthly Guidance</h2>
+                        <span class="monthly-accordion__sub">Click a month to expand your guidance</span>
+                    </div>
+                    <div class="monthly-accordion__list" id="monthly-list" role="list"></div>
+                </div>
+
+                <!-- ── STATE 4: Sales Section ──────────────── -->
+                <div class="sales-section hidden" id="sales-section" aria-label="Full Profile Offer">
+                    <div class="sales-divider" aria-hidden="true"></div>
+
+                    <div class="sales-content">
+                        <h2 class="sales-headline">Hold on a second…</h2>
+                        <p class="sales-copy">
+                            What you just read? That's the <strong>tip of the iceberg.</strong>
+                        </p>
+                        <p class="sales-copy">
+                            Your Personal Year number reveals the <em>season</em> you're in — but without your
+                            <strong>Core
+                                Challenges, Hidden Talents, and full Vibrational Identity</strong>, you're navigating
+                            2026
+                            half-blind.
+                        </p>
+                        <p class="sales-copy">
+                            Most people spend years trying to decode why they keep hitting the same walls, attracting
+                            the
+                            same patterns, and feeling misaligned with their own life. Flying blind without the full
+                            profile
+                            is exactly why.
+                        </p>
+                        <p class="sales-copy">
+                            Your <strong>Complete Full Profile Report</strong> maps it all — every layer of your
+                            numerological blueprint — so you can stop guessing and start moving with clarity.
+                        </p>
+
+                        <!-- Product Card -->
+                        <div class="product-card">
+                            <div class="product-card-noise" aria-hidden="true"></div>
+
+                            <div class="product-img-wrap">
+                                <img src="https://placehold.co/320x200/1a0a2e/8716d9?text=Full+Profile+Report&font=inter"
+                                    alt="Complete Full Profile Numerology Report — physical and digital booklet showing your core numbers, life path, challenges and hidden talents"
+                                    class="product-img" width="320" height="200" loading="lazy" />
+                            </div>
+
+                            <div class="product-details">
+                                <h3 class="product-name">Complete Full Profile Report</h3>
+                                <p class="product-desc">Your Core Challenges · Hidden Talents · Life Path · Vibrational
+                                    Identity · Personal Year + Month breakdowns for all 12 months</p>
+
+                                <div class="price-row">
+                                    <span class="price-now">$26.00</span>
+                                    <span class="price-was" aria-label="Was $97.00"><s>$97.00</s></span>
+                                    <span class="price-badge">73% OFF</span>
+                                </div>
+
+                                <!-- Square Pay Button -->
+                                <!-- // Ill PASTE SQUARE PAYMENT LINK HERE LATER -->
+                                <button id="pay-btn" class="btn-pay"
+                                    aria-label="Pay now $26 — Complete Full Profile Report" onclick="handlePayment()">
+                                    <span>Pay Now — $26</span>
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"
+                                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                        stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M5 12h14M12 5l7 7-7 7" />
+                                    </svg>
+                                </button>
+
+                                <p class="secure-note">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
+                                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                        stroke-linejoin="round" aria-hidden="true">
+                                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                                    </svg>
+                                    Secure checkout hosted by Square
+                                </p>
+                            </div>
+                        </div><!-- /product-card -->
+
+                        <!-- QR Code -->
+                        <div class="qr-wrap">
+                            <div class="qr-inner">
+                                <img id="qr-img" src=""
+                                    alt="QR code to pay on mobile — scan to access the secure Square checkout for your Full Profile Report"
+                                    class="qr-img" width="140" height="140" />
+                            </div>
+                            <p class="qr-caption">Scan to pay on mobile</p>
+                        </div>
+
+                    </div><!-- /sales-content -->
+                </div><!-- /sales-section -->
+
+                <!-- ── Additional Services Section ───────── -->
+                <div class="services-section hidden" id="services-section" aria-label="Other Services">
+                    <div class="services-divider" aria-hidden="true"></div>
+                    <div class="services-header">
+                        <span class="services-icon" aria-hidden="true">✨</span>
+                        <h2 class="services-title">More Ways I Can Help You</h2>
+                        <p class="services-sub">Each report is a personalised deep-dive crafted specifically for your
+                            unique numbers.</p>
+                    </div>
+                    <div class="services-grid">
+
+                        <div class="service-card">
+                            <div class="service-card__icon">🔍</div>
+                            <h3 class="service-card__title">Want to Know About Someone?</h3>
+                            <p class="service-card__desc">Gain deep insight into someone in your life — their
+                                personality, motivations, and how they tick — without them saying a word.</p>
+                            <button class="service-card__btn" onclick="openFirstNameModal()"
+                                id="btn-first-name-inquiry">Enquire Now <span aria-hidden="true">→</span></button>
+                        </div>
+
+                        <div class="service-card">
+                            <div class="service-card__icon">💑</div>
+                            <h3 class="service-card__title">Are We a Good Match?</h3>
+                            <p class="service-card__desc">Discover the vibrational compatibility between you and another
+                                person — ideal for relationships, business partnerships, or friendships.</p>
+                            <button class="service-card__btn" onclick="openLoveMatchModal()"
+                                id="btn-love-match-inquiry">Enquire Now <span aria-hidden="true">→</span></button>
+                        </div>
+
+                        <div class="service-card">
+                            <div class="service-card__icon">🪞</div>
+                            <h3 class="service-card__title">My Weakness</h3>
+                            <p class="service-card__desc">Uncover the hidden vulnerabilities in your blueprint that may
+                                be holding you back — and learn how to turn them into strengths.</p>
+                            <button class="service-card__btn" onclick="handleServiceInquiry('My Weakness')">Enquire Now
+                                <span aria-hidden="true">→</span></button>
+                        </div>
+
+                        <div class="service-card">
+                            <div class="service-card__icon">🧘</div>
+                            <h3 class="service-card__title">How to Balance Myself in Times of Stress</h3>
+                            <p class="service-card__desc">Your numbers reveal your unique stress response. Learn the
+                                personalised tools and approaches that bring you back to centre.</p>
+                            <button class="service-card__btn"
+                                onclick="handleServiceInquiry('How To Balance My Self In Times Of Stress')">Enquire Now
+                                <span aria-hidden="true">→</span></button>
+                        </div>
+
+                        <div class="service-card">
+                            <div class="service-card__icon">⚠️</div>
+                            <h3 class="service-card__title">Where Are My Danger Windows?</h3>
+                            <p class="service-card__desc">Identify the specific time periods in your cycle where caution
+                                is most needed — and prepare in advance rather than react in the moment.</p>
+                            <button class="service-card__btn"
+                                onclick="handleServiceInquiry('Where Are My Danger Windows')">Enquire Now <span
+                                    aria-hidden="true">→</span></button>
+                        </div>
+
+                        <div class="service-card">
+                            <div class="service-card__icon">👶</div>
+                            <h3 class="service-card__title">Helping My Child</h3>
+                            <p class="service-card__desc">Understand your child's unique vibrational blueprint — how
+                                they learn, what drives them, and how to best support their development.</p>
+                            <button class="service-card__btn" onclick="handleServiceInquiry('Helping My Child')">Enquire
+                                Now <span aria-hidden="true">→</span></button>
+                        </div>
+
+                        <div class="service-card">
+                            <div class="service-card__icon">💍</div>
+                            <h3 class="service-card__title">About My Spouse and I</h3>
+                            <p class="service-card__desc">A detailed vibrational compatibility report for you and your
+                                partner — understanding where you align, where you clash, and how to thrive together.
+                            </p>
+                            <button class="service-card__btn"
+                                onclick="handleServiceInquiry('About My Spouse and I')">Enquire Now <span
+                                    aria-hidden="true">→</span></button>
+                        </div>
+
+                        <div class="service-card service-card--featured">
+                            <div class="service-card__icon">🌟</div>
+                            <h3 class="service-card__title">Who Am I / What's My Purpose?</h3>
+                            <p class="service-card__desc">The most profound question of all — answered through the lens
+                                of your full numerological identity, life path, and soul's deeper calling.</p>
+                            <button class="service-card__btn"
+                                onclick="handleServiceInquiry('Who Am I / What\'s My Purpose?')">Enquire Now <span
+                                    aria-hidden="true">→</span></button>
+                        </div>
+
+                        <div class="service-card service-card--featured">
+                            <div class="service-card__icon">🌀</div>
+                            <h3 class="service-card__title">My Year Ess</h3>
+                            <p class="service-card__desc">Discover your Yearly Essence — the hidden vibrational theme
+                                shaping how you feel, think, and experience the entire year ahead.</p>
+                            <button class="service-card__btn" onclick="openYearEssModal()" id="btn-year-ess">Calculate
+                                Now <span aria-hidden="true">→</span></button>
+                        </div>
+
+                        <div class="service-card service-card--featured">
+                            <div class="service-card__icon">🧠</div>
+                            <h3 class="service-card__title">Reveal My Mind's Hidden Strategy</h3>
+                            <p class="service-card__desc">Discover your Mind's Default Mode — the hidden mental reflex shaping your stress response, problem-solving, and greatest advantage.</p>
+                            <button class="service-card__btn" onclick="openMindModeModal()" id="btn-mind-mode">Calculate
+                                Now <span aria-hidden="true">→</span></button>
+                        </div>
+
+                    </div><!-- /services-grid -->
+                </div><!-- /services-section -->
+
+                <!-- Restart -->
+                <div class="restart-wrap">
+                    <button id="restart-btn" class="btn-ghost"
+                        aria-label="Start over and calculate another Personal Year">
+                        ↺ Calculate Another (Start Over)
+                    </button>
+                </div>
+
+            </div><!-- /card-results -->
+
+    </main><!-- /app-main -->
+
+    <footer class="site-footer">
+        <p>© <span id="footer-year"></span> Personal Year Cycle · Yearly Insight</p>
+    </footer>
+
+    <script src="script.js"></script>
+    <script src="love-match-data.js"></script>
+    <script src="love-match.js"></script>
+    <script src="year-ess.js"></script>
+    <script src="mind-mode.js"></script>
+    <!-- ── Month Modal ──────────────────────────────────── -->
+    <div class="month-modal-overlay hidden" id="month-modal-overlay" role="dialog" aria-modal="true"
+        aria-labelledby="month-modal-title">
+        <div class="month-modal" id="month-modal">
+            <div class="month-modal__glow" aria-hidden="true"></div>
+            <div class="month-modal__header">
+                <div class="month-modal__title-wrap">
+                    <span class="month-modal__num" id="month-modal-num">01</span>
+                    <h3 class="month-modal__title" id="month-modal-title">January</h3>
+                </div>
+                <button class="month-modal__close" id="month-modal-close" aria-label="Close">
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                        <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                    </svg>
+                </button>
+            </div>
+            <div class="month-modal__body" id="month-modal-body"></div>
+        </div>
+    </div>
+
+    <!-- ── First Name Insight Modal ───────────────────────── -->
+    <div class="fn-modal-overlay hidden" id="fn-modal-overlay" role="dialog" aria-modal="true"
+        aria-labelledby="fn-modal-title">
+        <div class="fn-modal" id="fn-modal">
+            <div class="fn-modal__glow" aria-hidden="true"></div>
+
+            <!-- Step 1: Name Input -->
+            <div id="fn-step-input">
+                <div class="fn-modal__header">
+                    <span class="fn-modal__icon" aria-hidden="true">🔍</span>
+                    <h3 class="fn-modal__title" id="fn-modal-title">Want to Know About Someone?</h3>
+                    <p class="fn-modal__sub">Enter their <strong>first name only</strong> and we'll reveal what makes
+                        them tick.</p>
+                </div>
+                <div class="fn-modal__body">
+                    <div class="fn-field-wrap">
+                        <label for="fn-name-input" class="fn-label">Their First Name</label>
+                        <input type="text" id="fn-name-input" class="fn-input" placeholder="e.g. Sarah"
+                            autocomplete="off" maxlength="40" aria-describedby="fn-name-error" />
+                        <span id="fn-name-error" class="fn-error" role="alert" aria-live="polite"></span>
+                    </div>
+                    <button class="fn-submit-btn" id="fn-submit-btn" onclick="calculateFirstName()">
+                        <span>Reveal Their Insight</span>
+                        <span aria-hidden="true">✦</span>
+                    </button>
+                </div>
+                <button class="fn-modal__close" onclick="closeFirstNameModal()" aria-label="Close">
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                        <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Step 2: Results -->
+            <div id="fn-step-results" class="hidden">
+                <div class="fn-modal__header">
+                    <span class="fn-modal__icon" aria-hidden="true">✦</span>
+                    <h3 class="fn-modal__title" id="fn-result-name-heading">Insight for ...</h3>
+                    <p class="fn-modal__sub" id="fn-result-sub"></p>
+                </div>
+                <div class="fn-modal__body fn-results-body">
+                    <div class="fn-result-block">
+                        <h4 class="fn-result-label">WHAT THIS PERSON IS LIKE</h4>
+                        <p class="fn-result-text" id="fn-result-personality"></p>
+                    </div>
+                    <div class="fn-result-divider" aria-hidden="true"></div>
+                    <div class="fn-result-block">
+                        <h4 class="fn-result-label">IF YOU WANT TO BEFRIEND THIS PERSON</h4>
+                        <p class="fn-result-text" id="fn-result-befriend"></p>
+                    </div>
+                </div>
+                <div class="fn-modal__footer">
+                    <button class="fn-back-btn" onclick="resetFirstNameModal()">← Try Another Name</button>
+                    <button class="fn-close-btn" onclick="closeFirstNameModal()">Done</button>
+                </div>
+                <button class="fn-modal__close" onclick="closeFirstNameModal()" aria-label="Close">
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                        <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Love Match Modal ───────────────────────────────── -->
+    <div class="fn-modal-overlay hidden" id="lm-modal-overlay" role="dialog" aria-modal="true"
+        aria-labelledby="lm-modal-title">
+        <div class="fn-modal lm-modal" id="lm-modal">
+            <div class="fn-modal__glow" aria-hidden="true"></div>
+
+            <!-- Step 1: Mode + Inputs -->
+            <div id="lm-step-input">
+                <div class="fn-modal__header">
+                    <span class="fn-modal__icon" aria-hidden="true">💑</span>
+                    <h3 class="fn-modal__title" id="lm-modal-title">Are We a Good Match?</h3>
+                    <p class="fn-modal__sub">Discover your vibrational compatibility through the power of Lettrology.
+                    </p>
+                </div>
+
+                <div class="fn-modal__body">
+                    <!-- Name A row -->
+                    <div class="fn-field-wrap">
+                        <label class="fn-label" id="lm-nameA-label">Your First Name</label>
+                        <input type="text" id="lm-nameA" class="fn-input" placeholder="e.g. Sarah" maxlength="40"
+                            autocomplete="off" />
+                    </div>
+                    <!-- Name B row -->
+                    <div class="fn-field-wrap">
+                        <label class="fn-label">Their First Name</label>
+                        <input type="text" id="lm-nameB" class="fn-input" placeholder="e.g. James" maxlength="40"
+                            autocomplete="off" />
+                    </div>
+                    <span id="lm-input-error" class="fn-error" role="alert" aria-live="polite"></span>
+                    <button class="fn-submit-btn" onclick="generateLoveReading()">
+                        <span>Reveal Compatibility</span>
+                        <span aria-hidden="true">💕</span>
+                    </button>
+                </div>
+                <button class="fn-modal__close" onclick="closeLoveMatchModal()" aria-label="Close">
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                        <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Step 2: Results -->
+            <div id="lm-step-results" class="hidden">
+                <div class="fn-modal__header">
+                    <span class="fn-modal__icon" aria-hidden="true">💕</span>
+                    <h3 class="fn-modal__title" id="lm-result-title">Compatibility</h3>
+                    <p class="fn-modal__sub" id="lm-result-sub">Lettrology Compatibility Reading</p>
+                </div>
+                <div class="fn-modal__body fn-results-body">
+                    <div class="fn-result-block">
+                        <p class="fn-result-text" id="lm-result-text"></p>
+                    </div>
+                </div>
+                <div class="fn-modal__footer">
+                    <button class="fn-back-btn" onclick="resetLoveMatchModal()">← Try Other Names</button>
+                    <button class="lm-swap-btn" id="lm-swap-btn" onclick="swapLoveMatch()" title="Swap perspectives">⇄
+                        Swap</button>
+                    <button class="fn-close-btn" onclick="closeLoveMatchModal()">Done</button>
+                </div>
+                <button class="fn-modal__close" onclick="closeLoveMatchModal()" aria-label="Close">
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                        <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Year Ess Modal ────────────────────────────────── -->
+    <div class="fn-modal-overlay hidden" id="ye-modal-overlay" role="dialog" aria-modal="true"
+        aria-labelledby="ye-modal-title">
+        <div class="fn-modal ye-modal">
+            <div class="fn-modal__glow" aria-hidden="true"></div>
+
+            <!-- Step 1: Input -->
+            <div id="ye-step-input">
+                <div class="fn-modal__header">
+                    <span class="fn-modal__icon" aria-hidden="true">🌀</span>
+                    <h3 class="fn-modal__title" id="ye-modal-title">My Year Ess</h3>
+                    <p class="fn-modal__sub">Enter your full name and birth year to reveal your <strong>Yearly
+                            Essence</strong>.</p>
+                </div>
+                <div class="fn-modal__body">
+                    <div class="ye-name-row">
+                        <div class="fn-field-wrap">
+                            <label class="fn-label">First Name <span
+                                    style="color:rgba(var(--blue-rgb),.7)">*</span></label>
+                            <input type="text" id="ye-first" class="fn-input" placeholder="e.g. John" maxlength="40"
+                                autocomplete="off" />
+                        </div>
+                        <div class="fn-field-wrap">
+                            <label class="fn-label">Middle Name <span
+                                    style="color:rgba(255,255,255,.35);font-weight:400;text-transform:none;letter-spacing:0">(optional)</span></label>
+                            <input type="text" id="ye-middle" class="fn-input" placeholder="e.g. Michael" maxlength="40"
+                                autocomplete="off" />
+                        </div>
+                        <div class="fn-field-wrap">
+                            <label class="fn-label">Last Name <span
+                                    style="color:rgba(var(--blue-rgb),.7)">*</span></label>
+                            <input type="text" id="ye-last" class="fn-input" placeholder="e.g. Smith" maxlength="40"
+                                autocomplete="off" />
+                        </div>
+                    </div>
+                    <div class="ye-year-row">
+                        <div class="fn-field-wrap">
+                            <label class="fn-label">Birth Year <span
+                                    style="color:rgba(var(--blue-rgb),.7)">*</span></label>
+                            <input type="number" id="ye-birth-year" class="fn-input" placeholder="e.g. 1985" min="1900"
+                                max="2020" />
+                        </div>
+                        <div class="fn-field-wrap">
+                            <label class="fn-label">Target Year</label>
+                            <input type="number" id="ye-target-year" class="fn-input" value="2026" min="1950"
+                                max="2099" />
+                        </div>
+                    </div>
+                    <span id="ye-input-error" class="fn-error" role="alert" aria-live="polite"></span>
+                    <button class="fn-submit-btn" onclick="calculateYearEss()">
+                        <span>Reveal My Year Ess</span>
+                        <span aria-hidden="true">🌀</span>
+                    </button>
+                </div>
+                <button class="fn-modal__close" onclick="closeYearEssModal()" aria-label="Close">
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                        <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Step 2: Results -->
+            <div id="ye-step-results" class="hidden">
+                <div class="fn-modal__header">
+                    <span class="fn-modal__icon" aria-hidden="true">🌀</span>
+                    <h3 class="fn-modal__title" id="ye-result-heading">Your Year Ess</h3>
+                    <p class="fn-modal__sub" id="ye-result-sub">Yearly Essence Reading</p>
+                </div>
+                <div class="fn-modal__body fn-results-body">
+                    <!-- Big number display -->
+                    <div class="ye-number-display">
+                        <div class="ye-number-ring">
+                            <span class="ye-number" id="ye-result-number">—</span>
+                        </div>
+                        <p class="ye-number-label">Year Ess</p>
+                    </div>
+                    <div class="fn-result-divider"></div>
+                    <!-- Description (populated once user provides text) -->
+                    <div class="fn-result-block" id="ye-desc-block">
+                        <span class="fn-result-label">What This Year Holds For You</span>
+                        <p class="fn-result-text" id="ye-result-desc"></p>
+                    </div>
+                </div>
+                <div class="fn-modal__footer">
+                    <button class="fn-back-btn" onclick="resetYearEssModal()">← Try Another</button>
+                    <button class="fn-close-btn" onclick="closeYearEssModal()">Done</button>
+                </div>
+                <button class="fn-modal__close" onclick="closeYearEssModal()" aria-label="Close">
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                        <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Mind Mode Modal ────────────────────────────────── -->
+    <div class="fn-modal-overlay hidden" id="mm-modal-overlay" role="dialog" aria-modal="true"
+        aria-labelledby="mm-modal-title">
+        <div class="fn-modal ye-modal">
+            <div class="fn-modal__glow" aria-hidden="true"></div>
+
+            <!-- Step 1: Input -->
+            <div id="mm-step-input">
+                <div class="fn-modal__header">
+                    <span class="fn-modal__icon" aria-hidden="true">🧠</span>
+                    <h3 class="fn-modal__title" id="mm-modal-title">My Mind's Default Mode</h3>
+                    <p class="fn-modal__sub">Enter your first name and day of birth to reveal your <strong>Mind's Default Mode</strong>.</p>
+                </div>
+                <div class="fn-modal__body">
+                    <div class="ye-name-row">
+                        <div class="fn-field-wrap">
+                            <label class="fn-label">First Name <span
+                                    style="color:rgba(var(--blue-rgb),.7)">*</span></label>
+                            <input type="text" id="mm-first" class="fn-input" placeholder="e.g. John" maxlength="40"
+                                autocomplete="off" />
+                        </div>
+                    </div>
+                    <div class="ye-year-row">
+                        <div class="fn-field-wrap">
+                            <label class="fn-label">Day of Birth <span
+                                    style="color:rgba(var(--blue-rgb),.7)">*</span></label>
+                            <input type="number" id="mm-day" class="fn-input" placeholder="e.g. 15" min="1"
+                                max="31" />
+                        </div>
+                    </div>
+                    <span id="mm-input-error" class="fn-error" role="alert" aria-live="polite"></span>
+                    <button class="fn-submit-btn" onclick="calculateMindMode()">
+                        <span>Reveal My Strategy</span>
+                        <span aria-hidden="true">🧠</span>
+                    </button>
+                </div>
+                <button class="fn-modal__close" onclick="closeMindModeModal()" aria-label="Close">
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                        <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Step 2: Results -->
+            <div id="mm-step-results" class="hidden">
+                <div class="fn-modal__header">
+                    <span class="fn-modal__icon" aria-hidden="true">🧠</span>
+                    <h3 class="fn-modal__title" id="mm-result-heading">Your Mind's Default Mode</h3>
+                    <p class="fn-modal__sub" id="mm-result-sub">Hidden Strategy Reading</p>
+                </div>
+                <div class="fn-modal__body fn-results-body">
+                    <!-- Big number display -->
+                    <div class="ye-number-display">
+                        <div class="ye-number-ring mm-number-ring">
+                            <span class="ye-number" id="mm-result-number">—</span>
+                        </div>
+                        <p class="ye-number-label">Mind Mode</p>
+                    </div>
+                    <div class="fn-result-divider"></div>
+                    <!-- Description -->
+                    <div class="fn-result-block" id="mm-desc-block">
+                        <span class="fn-result-label">Your Hidden Strategy</span>
+                        <p class="fn-result-text" id="mm-result-desc"></p>
+                    </div>
+                </div>
+                <div class="fn-modal__footer">
+                    <button class="fn-back-btn" onclick="resetMindModeModal()">← Try Another</button>
+                    <button class="fn-close-btn" onclick="closeMindModeModal()">Done</button>
+                </div>
+                <button class="fn-modal__close" onclick="closeMindModeModal()" aria-label="Close">
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                        <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+</body>
+
+</html>

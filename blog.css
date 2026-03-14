@@ -1,0 +1,332 @@
+/* ──────────────────────────────────────────────────────
+   blog.css  —  Styles for blog-post.html content rendering
+   ────────────────────────────────────────────────────── */
+
+/* ── Page Layout ─────────────────────────────────────── */
+.blog-post-main {
+    min-height: 100vh;
+    padding: 100px 20px 80px;
+    position: relative;
+    z-index: 1;
+}
+
+.blog-post-container {
+    max-width: 740px;
+    margin: 0 auto;
+}
+
+/* ── Back Link ───────────────────────────────────────── */
+.blog-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: rgba(255, 255, 255, 0.45);
+    font-size: 0.85rem;
+    text-decoration: none;
+    margin-bottom: 28px;
+    transition: color .2s;
+}
+
+.blog-back-link:hover {
+    color: rgba(255, 255, 255, 0.9);
+}
+
+/* ── Cover Image ─────────────────────────────────────── */
+.blog-post-cover {
+    position: relative;
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 36px;
+    aspect-ratio: 16/7;
+}
+
+.blog-post-cover__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.blog-post-cover__overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, transparent 40%, rgba(8, 0, 28, 0.7) 100%);
+}
+
+/* ── Post Header ─────────────────────────────────────── */
+.blog-post-header {
+    margin-bottom: 28px;
+}
+
+.blog-post-title {
+    font-family: 'Outfit', sans-serif;
+    font-size: clamp(1.8rem, 4vw, 2.8rem);
+    font-weight: 800;
+    color: #fff;
+    line-height: 1.2;
+    margin: 12px 0 10px;
+}
+
+.blog-post-meta {
+    font-size: 0.82rem;
+    color: rgba(255, 255, 255, 0.4);
+    margin-bottom: 14px;
+}
+
+.blog-post-excerpt {
+    font-size: 1.05rem;
+    color: rgba(255, 255, 255, 0.65);
+    line-height: 1.7;
+    font-style: italic;
+    margin: 0;
+}
+
+/* ── Divider ─────────────────────────────────────────── */
+.blog-post-divider {
+    height: 1px;
+    background: linear-gradient(to right, transparent, rgba(135, 22, 217, 0.4), rgba(0, 191, 255, 0.3), transparent);
+    margin: 32px 0;
+}
+
+/* ── Body Content ────────────────────────────────────── */
+.blog-post-body {
+    font-size: 1rem;
+    line-height: 1.85;
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.blog-post-body h2 {
+    font-family: 'Outfit', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #fff;
+    margin: 2rem 0 0.75rem;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(135, 22, 217, 0.25);
+}
+
+.blog-post-body h3 {
+    font-family: 'Outfit', sans-serif;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.95);
+    margin: 1.75rem 0 0.6rem;
+}
+
+.blog-post-body h4,
+.blog-post-body h5 {
+    font-family: 'Outfit', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.85);
+    margin: 1.5rem 0 0.5rem;
+}
+
+.blog-post-body p {
+    margin: 0 0 1.2rem;
+}
+
+.blog-post-body a {
+    color: #00bfff;
+    text-decoration: underline;
+    text-decoration-color: rgba(0, 191, 255, 0.4);
+    transition: color .2s;
+}
+
+.blog-post-body a:hover {
+    color: #fff;
+}
+
+.blog-post-body strong {
+    color: #fff;
+}
+
+.blog-post-body em {
+    color: rgba(255, 255, 255, 0.85);
+    font-style: italic;
+}
+
+/* ── Lists ───────────────────────────────────────────── */
+.blog-post-body ul,
+.blog-post-body ol {
+    padding-left: 24px;
+    margin: 0 0 1.2rem;
+}
+
+.blog-post-body li {
+    margin-bottom: 0.5rem;
+    color: rgba(255, 255, 255, 0.78);
+}
+
+.blog-post-body ul li::marker {
+    color: #8716d9;
+}
+
+.blog-post-body ol li::marker {
+    color: #00bfff;
+}
+
+/* ── Images ──────────────────────────────────────────── */
+.blog-post-body .blog-img,
+.blog-post-body img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 12px;
+    display: block;
+    margin: 1.5rem auto;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+}
+
+/* ── Tables ──────────────────────────────────────────── */
+.blog-post-body .blog-table-wrap {
+    overflow-x: auto;
+    margin: 1.5rem 0;
+}
+
+.blog-post-body .blog-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+
+.blog-post-body .blog-table td {
+    padding: 10px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.75);
+    vertical-align: top;
+}
+
+.blog-post-body .blog-table tr:first-child td {
+    background: rgba(135, 22, 217, 0.15);
+    color: #fff;
+    font-weight: 600;
+}
+
+/* ── Blockquote (italic in docs) ──────────────────────── */
+.blog-post-body blockquote {
+    border-left: 3px solid rgba(135, 22, 217, 0.6);
+    margin: 1.5rem 0;
+    padding: 12px 20px;
+    color: rgba(255, 255, 255, 0.6);
+    font-style: italic;
+    background: rgba(135, 22, 217, 0.05);
+    border-radius: 0 8px 8px 0;
+}
+
+/* ── HR ──────────────────────────────────────────────── */
+.blog-post-body hr {
+    border: none;
+    height: 1px;
+    background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.15), transparent);
+    margin: 2rem 0;
+}
+
+/* ── Superscript / Subscript ─────────────────────────── */
+.blog-post-body sup,
+.blog-post-body sub {
+    font-size: 0.7em;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+/* ── CTA at Bottom ───────────────────────────────────── */
+.blog-post-cta {
+    margin-top: 56px;
+    padding: 36px;
+    border-radius: 20px;
+    background: rgba(135, 22, 217, 0.12);
+    border: 1px solid rgba(135, 22, 217, 0.25);
+    text-align: center;
+}
+
+.blog-post-cta__inner {
+    max-width: 460px;
+    margin: 0 auto;
+}
+
+.blog-post-cta__icon {
+    font-size: 1.4rem;
+    display: block;
+    margin-bottom: 12px;
+    opacity: 0.7;
+}
+
+.blog-post-cta h3 {
+    font-family: 'Outfit', sans-serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #fff;
+    margin: 0 0 10px;
+}
+
+.blog-post-cta p {
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 0.9rem;
+    margin: 0 0 20px;
+}
+
+/* ── Error State ─────────────────────────────────────── */
+.blog-post-error {
+    max-width: 480px;
+    margin: 120px auto;
+    text-align: center;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.blog-post-error span {
+    font-size: 2rem;
+    margin-bottom: 12px;
+    display: block;
+    opacity: 0.5;
+}
+
+.blog-post-error h2 {
+    color: #fff;
+    font-family: 'Outfit', sans-serif;
+    margin-bottom: 10px;
+}
+
+/* ── Loading Spinner (shared with case-studies) ─────── */
+.cs-loading {
+    text-align: center;
+    padding: 80px 20px;
+    color: rgba(255, 255, 255, 0.45);
+    font-size: 0.9rem;
+}
+
+.cs-loading__spinner {
+    width: 36px;
+    height: 36px;
+    border: 2px solid rgba(135, 22, 217, 0.3);
+    border-top-color: #8716d9;
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+    margin: 0 auto 16px;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.cs-error {
+    color: rgba(255, 100, 100, 0.8);
+    text-align: center;
+    padding: 40px;
+}
+
+/* ── Hidden helper ───────────────────────────────────── */
+.hidden {
+    display: none !important;
+}
+
+/* ── Mobile ──────────────────────────────────────────── */
+@media (max-width: 600px) {
+    .blog-post-main {
+        padding: 80px 16px 60px;
+    }
+
+    .blog-post-cta {
+        padding: 24px 20px;
+    }
+}

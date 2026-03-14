@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Article | PY Cycle</title>
+    <meta name="description" content="Read this Lettrology case study article." />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@300;400;600;700;800&display=swap"
+        rel="stylesheet" />
+
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="case-studies.css" />
+    <link rel="stylesheet" href="blog.css" />
+</head>
+
+<body>
+
+    <div class="bg-canvas" aria-hidden="true">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+
+    <svg class="constellation-bg" aria-hidden="true" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+        <line class="thread thread-1" x1="60" y1="180" x2="400" y2="320" />
+        <line class="thread thread-2" x1="400" y1="320" x2="780" y2="210" />
+        <line class="thread thread-3" x1="780" y1="210" x2="1100" y2="400" />
+        <circle class="star" cx="60" cy="180" r="2" />
+        <circle class="star" cx="400" cy="320" r="2" />
+        <circle class="star" cx="780" cy="210" r="2.5" />
+        <circle class="star" cx="1100" cy="400" r="2" />
+    </svg>
+
+    <!-- Header -->
+    <header class="site-header" id="site-header">
+        <div class="header-inner">
+            <span class="logo-mark" aria-label="Personal Year Cycle">✦ PY Cycle</span>
+            <p class="header-tagline">Lettrology · Clarity · Direction</p>
+        </div>
+        <nav class="site-nav" aria-label="Site Navigation">
+            <a href="index.html" class="nav-tab">✦ Personal Year</a>
+            <a href="case-studies.html" class="nav-tab nav-tab--active">📖 Case Studies</a>
+        </nav>
+    </header>
+
+    <main class="blog-post-main" id="blog-post-main">
+
+        <!-- Loading -->
+        <div id="post-loading" class="cs-loading" aria-live="polite">
+            <div class="cs-loading__spinner"></div>
+            <p>Loading article…</p>
+        </div>
+
+        <!-- Error -->
+        <div id="post-error" class="blog-post-error hidden">
+            <span>✦</span>
+            <h2>Article Not Found</h2>
+            <p>This article may have been moved or removed.</p>
+            <a href="case-studies.html" class="btn-ghost">← Back to Case Studies</a>
+        </div>
+
+        <!-- Post Content -->
+        <article id="post-container" class="blog-post-container hidden" aria-live="polite">
+
+            <!-- Back link -->
+            <a href="case-studies.html" class="blog-back-link">← Back to Case Studies</a>
+
+            <!-- Cover Image -->
+            <div class="blog-post-cover hidden" id="post-cover-wrap">
+                <img id="post-cover" src="" alt="" class="blog-post-cover__img" width="1200" height="500" />
+                <div class="blog-post-cover__overlay" aria-hidden="true"></div>
+            </div>
+
+            <!-- Header -->
+            <header class="blog-post-header">
+                <span class="cs-tag" id="post-tag">Article</span>
+                <h1 class="blog-post-title" id="post-title"></h1>
+                <p class="blog-post-meta" id="post-meta"></p>
+                <p class="blog-post-excerpt" id="post-excerpt"></p>
+            </header>
+
+            <!-- Divider -->
+            <div class="blog-post-divider" aria-hidden="true"></div>
+
+            <!-- Body -->
+            <div class="blog-post-body" id="post-body"></div>
+
+            <!-- CTA -->
+            <div class="blog-post-cta">
+                <div class="blog-post-cta__inner">
+                    <span class="blog-post-cta__icon" aria-hidden="true">✦</span>
+                    <h3>Ready to discover your own numbers?</h3>
+                    <p>Calculate your Personal Year number and unlock what 2026 holds for you — free.</p>
+                    <a href="index.html" class="btn-primary">
+                        <span class="btn-text">Calculate My Personal Year</span>
+                        <span class="btn-icon" aria-hidden="true">✦</span>
+                    </a>
+                </div>
+            </div>
+
+        </article>
+
+    </main>
+
+    <footer class="site-footer">
+        <p>© <span id="footer-year"></span> Personal Year Cycle · Yearly Insight</p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+
+    <script>
+        document.getElementById('footer-year').textContent = new Date().getFullYear();
+
+        const SUPABASE_URL = 'https://xranhvfivkztvnyqsngy.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_gdTViu0AYjAyzk9MOEzy5Q_FFJEEKA-';
+        const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        function formatDate(iso) {
+            if (!iso) return '';
+            return new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+        }
+        function readTime(html) {
+            const words = (html || '').replace(/<[^>]+>/g, '').split(/\s+/).length;
+            return Math.max(1, Math.round(words / 200));
+        }
+
+        async function loadPost() {
+            const params = new URLSearchParams(window.location.search);
+            const slug = params.get('slug');
+
+            const loading = document.getElementById('post-loading');
+            const error = document.getElementById('post-error');
+            const container = document.getElementById('post-container');
+
+            if (!slug) { loading.classList.add('hidden'); error.classList.remove('hidden'); return; }
+
+            try {
+                const { data: post, error: err } = await sb
+                    .from('blog_posts')
+                    .select('*')
+                    .eq('slug', slug)
+                    .eq('status', 'published')
+                    .single();
+
+                loading.classList.add('hidden');
+
+                if (err || !post) { error.classList.remove('hidden'); return; }
+
+                // Update page metadata
+                document.title = `${post.title} | PY Cycle`;
+                document.querySelector('meta[name="description"]').setAttribute('content', post.excerpt || post.title);
+
+                // Cover image
+                if (post.cover_image_url) {
+                    document.getElementById('post-cover').src = post.cover_image_url;
+                    document.getElementById('post-cover').alt = post.title;
+                    document.getElementById('post-cover-wrap').classList.remove('hidden');
+                }
+
+                // Header
+                document.getElementById('post-title').textContent = post.title;
+                document.getElementById('post-meta').innerHTML =
+                    `<time datetime="${post.published_at || post.created_at}">${formatDate(post.published_at || post.created_at)}</time> · ${readTime(post.content_html)} min read`;
+                document.getElementById('post-excerpt').textContent = post.excerpt || '';
+
+                // Body — sanitise via DOMParser to prevent XSS from stored HTML
+                const parser = new DOMParser();
+                const parsed = parser.parseFromString(post.content_html || '', 'text/html');
+                // Strip script tags
+                parsed.querySelectorAll('script, iframe, object, embed').forEach(el => el.remove());
+                document.getElementById('post-body').innerHTML = parsed.body.innerHTML;
+
+                container.classList.remove('hidden');
+
+            } catch (e) {
+                loading.classList.add('hidden');
+                error.classList.remove('hidden');
+                console.error('Post load error:', e);
+            }
+        }
+
+        loadPost();
+    </script>
+
+</body>
+
+</html>
