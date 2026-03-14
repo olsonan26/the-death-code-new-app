@@ -16,6 +16,9 @@
         rel="stylesheet" />
 
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="auth-system.css" />
+    <!-- Supabase JS CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 </head>
 
 <body>
@@ -40,9 +43,77 @@
         <circle class="star" cx="1380" cy="260" r="2" />
     </svg>
 
+    <!-- ── Sidebar Toggle ─────────────────────────────────── -->
+    <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" aria-label="Open menu">
+        <span class="hamburger-line"></span>
+        <span class="hamburger-line"></span>
+        <span class="hamburger-line"></span>
+    </button>
+
+    <!-- ── Sidebar Backdrop ───────────────────────────────── -->
+    <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
+    <!-- ── Sidebar Panel ──────────────────────────────────── -->
+    <aside class="sidebar-panel" id="sidebar-panel" aria-label="Navigation sidebar">
+
+        <!-- Logged-in user header -->
+        <div id="sidebar-user-section" style="display:none">
+            <div class="sidebar-user-header">
+                <div class="sidebar-avatar" id="sidebar-avatar">?</div>
+                <div class="sidebar-user-info">
+                    <div class="sidebar-user-name" id="sidebar-display-name"></div>
+                    <div class="sidebar-user-email" id="sidebar-display-email"></div>
+                </div>
+                <button class="sidebar-logout-btn" onclick="signOut()">Logout</button>
+            </div>
+        </div>
+
+        <!-- Guest header -->
+        <div id="sidebar-guest-section">
+            <div class="sidebar-guest-header">
+                <p>Sign in to save profiles and unlock full access.</p>
+                <button class="sidebar-login-btn" onclick="showAuthModal('login'); closeSidebar();">Sign In / Create Account</button>
+            </div>
+        </div>
+
+        <!-- My Dashboard section -->
+        <div class="sidebar-section" id="sidebar-home-section">
+            <div class="sidebar-section-header" onclick="toggleSidebarSection('sidebar-home-section')">
+                🏠 My Dashboard
+                <span class="sidebar-section-chevron">▾</span>
+            </div>
+            <div class="sidebar-section-body">
+                <div class="sidebar-dashboard-card">
+                    <div class="sidebar-py-display">
+                        <div class="sidebar-py-number" id="sidebar-py-num">—</div>
+                        <div class="sidebar-py-info">
+                            <div class="sidebar-py-name" id="sidebar-py-name">Your Profile</div>
+                            <div class="sidebar-py-label">Personal Year 2026</div>
+                        </div>
+                    </div>
+                    <button class="sidebar-view-btn" onclick="closeSidebar()">View My Results ↓</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- More Charts section -->
+        <div class="sidebar-section" id="sidebar-charts-section">
+            <div class="sidebar-section-header" onclick="toggleSidebarSection('sidebar-charts-section')">
+                📊 More Charts
+                <span class="sidebar-section-chevron">▾</span>
+            </div>
+            <div class="sidebar-section-body">
+                <div id="sidebar-profiles-list">
+                    <div class="sidebar-empty-state"><span class="empty-icon">📂</span>No saved profiles yet.</div>
+                </div>
+            </div>
+        </div>
+
+    </aside>
+
     <!-- ── Header ─────────────────────────────────────────── -->
     <header class="site-header" id="site-header">
-        <div class="header-inner">
+        <div class="header-inner" style="padding-left: 60px;">
             <span class="logo-mark" aria-label="Personal Year Cycle">✦ PY Cycle</span>
             <p class="header-tagline">Lettrology · Clarity · Direction</p>
         </div>
@@ -51,6 +122,9 @@
             <a href="case-studies.html" class="nav-tab">📖 Case Studies</a>
             <a href="forensic.html" class="nav-tab">💀 Forensic Chart</a>
         </nav>
+        <div id="header-auth-area">
+            <button class="header-auth-btn" onclick="showAuthModal('login')">Sign In / Register</button>
+        </div>
     </header>
 
     <!-- ── Main App ───────────────────────────────────────── -->
@@ -390,10 +464,14 @@
                     </div><!-- /services-grid -->
                 </div><!-- /services-section -->
 
-                <!-- Restart -->
-                <div class="restart-wrap">
+                <!-- Save Profile Button -->
+                <div class="restart-wrap" style="flex-direction:column; gap:10px;">
+                    <button id="save-profile-btn" class="save-profile-btn" onclick="saveCurrentProfile()">
+                        💾 Save to More Charts
+                    </button>
                     <button id="restart-btn" class="btn-ghost"
-                        aria-label="Start over and calculate another Personal Year">
+                        aria-label="Start over and calculate another Personal Year"
+                        onclick="handleRestartWithPrompt()">
                         ↺ Calculate Another (Start Over)
                     </button>
                 </div>
@@ -737,6 +815,127 @@
         </div>
     </div>
 
+    <!-- ── Toast Container ───────────────────────────────── -->
+    <div id="toast-container"></div>
+
+    <!-- ── AUTH MODAL ─────────────────────────────────────── -->
+    <div class="auth-overlay" id="auth-overlay" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+        <div class="auth-modal">
+            <button class="auth-modal__close" onclick="closeAuthModal()" aria-label="Close">
+                <svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </button>
+            <div class="auth-logo">✦</div>
+            <h2 class="auth-title" id="auth-title">Vibrational Identity</h2>
+            <p class="auth-subtitle">Sign in to save profiles & unlock full access</p>
+            <!-- Tabs -->
+            <div class="auth-tabs">
+                <button class="auth-tab active" data-tab="login" onclick="switchAuthTab('login')">Sign In</button>
+                <button class="auth-tab" data-tab="register" onclick="switchAuthTab('register')">Create Account</button>
+            </div>
+            <!-- Messages -->
+            <div class="auth-error" id="auth-error"></div>
+            <div class="auth-success" id="auth-success"></div>
+            <!-- Login Form -->
+            <form id="auth-login-form" onsubmit="handleLogin(event)">
+                <div class="auth-form-group">
+                    <label class="auth-label" for="login-email">Email Address</label>
+                    <input class="auth-input" id="login-email" type="email" placeholder="you@example.com" autocomplete="email" required />
+                </div>
+                <div class="auth-form-group">
+                    <label class="auth-label" for="login-password">Password</label>
+                    <input class="auth-input" id="login-password" type="password" placeholder="Your password" autocomplete="current-password" required />
+                </div>
+                <button class="auth-submit-btn" id="login-submit-btn" type="submit">Sign In</button>
+            </form>
+            <!-- Register Form -->
+            <form id="auth-register-form" style="display:none" onsubmit="handleRegister(event)">
+                <div class="auth-form-group">
+                    <label class="auth-label" for="register-email">Email Address</label>
+                    <input class="auth-input" id="register-email" type="email" placeholder="you@example.com" autocomplete="email" required />
+                </div>
+                <div class="auth-form-group">
+                    <label class="auth-label" for="register-password">Password</label>
+                    <input class="auth-input" id="register-password" type="password" placeholder="Min. 6 characters" autocomplete="new-password" required />
+                </div>
+                <div class="auth-form-group">
+                    <label class="auth-label" for="register-confirm">Confirm Password</label>
+                    <input class="auth-input" id="register-confirm" type="password" placeholder="Repeat password" autocomplete="new-password" required />
+                </div>
+                <button class="auth-submit-btn" id="register-submit-btn" type="submit">Create Account</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ── UNLOCK CODE MODAL ──────────────────────────────── -->
+    <div class="unlock-overlay" id="unlock-overlay" role="dialog" aria-modal="true" aria-label="Enter unlock code">
+        <div class="unlock-modal">
+            <button class="unlock-close-btn" onclick="closeUnlockModal()" aria-label="Close">
+                <svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </button>
+            <span class="unlock-icon">🔑</span>
+            <h2 class="unlock-title">Unlock Full Access</h2>
+            <p class="unlock-sub">Enter your unlock code to access all monthly guidance, forensic charts, and premium descriptions. Your access is saved permanently to your account.</p>
+            <div class="unlock-input-row">
+                <input class="unlock-code-input" id="unlock-code-input" type="text" placeholder="Enter code…" maxlength="20" />
+                <button class="unlock-submit-btn" id="unlock-submit-btn" onclick="handleUnlockSubmit()">Unlock</button>
+            </div>
+            <div class="unlock-error" id="unlock-error"></div>
+            <div class="unlock-success-msg" id="unlock-success-msg">🔓 Unlocked! Full access granted.</div>
+        </div>
+    </div>
+
+    <!-- ── SAVE PROMPT MODAL ──────────────────────────────── -->
+    <div class="save-prompt-overlay" id="save-prompt-overlay" role="dialog" aria-modal="true">
+        <div class="save-prompt-modal">
+            <span class="save-prompt-icon">💾</span>
+            <h2 class="save-prompt-title">Save Before You Go?</h2>
+            <p class="save-prompt-sub">Do you want to save this profile to your More Charts tab?</p>
+            <span class="save-prompt-name" id="save-prompt-name"></span>
+            <div class="save-prompt-actions">
+                <button class="save-prompt-yes" onclick="savePromptYes()">✅ Yes, Save It</button>
+                <button class="save-prompt-no" onclick="savePromptNo()">Skip</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── SIDEBAR ────────────────────────────────────────── -->
+    <div class="sidebar-overlay hidden" id="sidebar-overlay" onclick="closeSidebar()"></div>
+    <div class="sidebar hidden" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">✦</div>
+            <button class="sidebar-close-btn" onclick="closeSidebar()" aria-label="Close sidebar">
+                <svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </button>
+        </div>
+        <div class="sidebar-content">
+            <div class="sidebar-auth-area" id="sidebar-auth-area">
+                <!-- Content populated by JS -->
+            </div>
+            <nav class="sidebar-nav">
+                <a href="#" class="sidebar-nav-item active">
+                    <span class="sidebar-nav-icon">🏠</span>
+                    Home
+                </a>
+                <a href="#" class="sidebar-nav-item">
+                    <span class="sidebar-nav-icon">✨</span>
+                    More Charts
+                </a>
+                <a href="#" class="sidebar-nav-item">
+                    <span class="sidebar-nav-icon">📚</span>
+                    Learn
+                </a>
+                <a href="#" class="sidebar-nav-item">
+                    <span class="sidebar-nav-icon">⚙️</span>
+                    Settings
+                </a>
+            </nav>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="auth-system.js"></script>
+
 </body>
 
 </html>
+```
