@@ -18,6 +18,8 @@
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="auth-system.css" />
     <link rel="stylesheet" href="app-layout.css" />
+    <link rel="stylesheet" href="case-studies.css" />
+    <link rel="stylesheet" href="chart.css" />
     <!-- Supabase JS CDN -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 </head>
@@ -198,6 +200,13 @@
                         <div class="typewriter-text" id="typewriter-text"></div>
                         <span class="cursor" id="tw-cursor" aria-hidden="true">|</span>
                     </div>
+                </div>
+
+                <div style="text-align: center; margin: 30px 0 10px;">
+                    <button class="auth-submit-btn" style="background: linear-gradient(135deg, #a855f7, #6ee7b7); color: #000; box-shadow: 0 4px 15px rgba(168,85,247,0.4);" onclick="showResultsChoiceScreen()">
+                        ✨ Open Insights Menu
+                    </button>
+                </div>
                 </div>
 
                 <!-- ── Monthly Breakdown Accordion ───────── -->
@@ -437,25 +446,79 @@
                 <span class="forensics-warning-icon">⚠️</span>
                 <div class="forensics-warning-text">These tools are intended for advanced analysis only. Charts in this section explore numerological patterns related to significant life events.</div>
             </div>
-            <div class="forensics-section-label">Chart Tools</div>
-            <div class="forensics-cards">
-                <a href="case-studies.html" class="forensics-card">
-                    <div class="forensics-card-icon chart">📊</div>
-                    <div class="forensics-card-text">
-                        <div class="forensics-card-title">Personal Charts</div>
-                        <div class="forensics-card-desc">Generate and analyze standard numerological charts including ESS, PME, and cycle patterns.</div>
+            <div class="cs-chart-input-card" style="margin-top: 20px;">
+                <h2 id="cs-chart-headline" style="color:#fff; margin-bottom: 8px;">⟁ Forensic Calculator</h2>
+                <p class="cs-card-sub" style="margin-bottom:20px;">Enter the subject's birth details, then choose your chart mode.</p>
+
+                <!-- ── Mode Toggle ──────────────────────────── -->
+                <div id="cs-mode-toggle" style="display:flex; gap:0; border:1px solid rgba(255,255,255,0.15); border-radius:10px; overflow:hidden; margin-bottom:24px;">
+                    <button type="button" id="mode-btn-all" class="cs-mode-btn cs-mode-btn--active" style="flex:1; padding:12px 8px; background:rgba(252,231,80,0.12); border:none; color:#fce750; font-weight:600; font-size:13px; cursor:pointer; transition:all 0.2s; border-right:1px solid rgba(255,255,255,0.1);">
+                        ✦ All Patterns
+                        <div style="font-size:10px; opacity:0.7; font-weight:400; margin-top:2px;">Full populated chart</div>
+                    </button>
+                    <button type="button" id="mode-btn-forensic" class="cs-mode-btn" style="flex:1; padding:12px 8px; background:transparent; border:none; color:rgba(255,255,255,0.5); font-weight:600; font-size:13px; cursor:pointer; transition:all 0.2s;">
+                        💀 Forensic Focus
+                        <div style="font-size:10px; opacity:0.7; font-weight:400; margin-top:2px;">Zoom in on target date</div>
+                    </button>
+                </div>
+
+                <form class="cs-chart-form" id="cs-chart-form" novalidate>
+                    <!-- Personal Info -->
+                    <div style="border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:16px; margin-bottom:16px;">
+                        <h3 style="color:#fce750; font-size:14px; margin-bottom:12px; text-transform:uppercase; letter-spacing:1px;">Subject Details</h3>
+                        <div class="cs-form-group cs-form-group--name">
+                            <label for="cs-name">Full Name (as on birth certificate)</label>
+                            <input type="text" id="cs-name" name="name" placeholder="e.g. John Michael Smith" autocomplete="name" spellcheck="false" />
+                        </div>
+                        <div style="display:flex; gap:12px; margin-top:12px;">
+                            <div class="cs-form-group" style="flex:1;">
+                                <label for="cs-month">Birth Month</label>
+                                <input type="number" id="cs-month" name="month" placeholder="1–12" min="1" max="12" />
+                            </div>
+                            <div class="cs-form-group" style="flex:1;">
+                                <label for="cs-day">Birth Day</label>
+                                <input type="number" id="cs-day" name="day" placeholder="1–31" min="1" max="31" />
+                            </div>
+                            <div class="cs-form-group" style="flex:1;">
+                                <label for="cs-year">Birth Year</label>
+                                <input type="number" id="cs-year" name="year" placeholder="e.g. 1975" min="1850" max="2026" />
+                            </div>
+                        </div>
                     </div>
-                    <div class="forensics-card-arrow">›</div>
-                </a>
-                <a href="forensic.html" class="forensics-card">
-                    <div class="forensics-card-icon death">💀</div>
-                    <div class="forensics-card-text">
-                        <div class="forensics-card-title">Forensic Death Charts</div>
-                        <div class="forensics-card-desc">Advanced pattern detection for identifying numerological signatures around significant dates.</div>
+
+                    <!-- Target Event Details (hidden in All Patterns mode) -->
+                    <div id="cs-target-section" style="display:none; transition:all 0.3s;">
+                        <h3 style="color:#ef4444; font-size:14px; margin-bottom:12px; text-transform:uppercase; letter-spacing:1px;">Target Event</h3>
+                        <div style="display:flex; gap:12px;">
+                            <div class="cs-form-group" style="flex:1;">
+                                <label for="f-month" style="color:rgba(239, 68, 68, 0.8)">Target Month</label>
+                                <input type="number" id="f-month" placeholder="1-12" min="1" max="12" />
+                            </div>
+                            <div class="cs-form-group" style="flex:1;">
+                                <label for="f-day" style="color:rgba(239, 68, 68, 0.8)">Target Day</label>
+                                <input type="number" id="f-day" placeholder="1-31" min="1" max="31" />
+                            </div>
+                            <div class="cs-form-group" style="flex:1;">
+                                <label for="f-year" style="color:rgba(239, 68, 68, 0.8)">Target Year</label>
+                                <input type="number" id="f-year" placeholder="e.g. 2015" />
+                            </div>
+                        </div>
+                        <div class="cs-form-group" style="margin-top:12px;">
+                            <label for="f-time" style="color:rgba(239, 68, 68, 0.8)">Time of Event (Optional)</label>
+                            <input type="time" id="f-time" style="width:100%" />
+                        </div>
                     </div>
-                    <div class="forensics-card-arrow">›</div>
-                </a>
+
+                    <button type="submit" class="cs-chart-submit" id="cs-chart-btn" style="background:rgba(252,231,80,0.15); border-color:#fce750; color:#fce750; font-weight:700; margin-top:24px;">
+                        ✦ Generate Chart
+                    </button>
+                </form>
+                <p class="cs-form-error" id="cs-form-error" aria-live="polite"></p>
             </div>
+
+            <!-- Chart output renders here -->
+            <div id="cr-chart-result"></div>
+
         </div>
 
         <!-- ── BOTTOM NAVIGATION ──────────────────────────── -->
@@ -491,6 +554,8 @@
     </div><!-- /app-shell -->
 
     <script src="script.js"></script>
+    <script src="chart-engine.js"></script>
+    <script src="chart-renderer.js"></script>
     <script src="love-match-data.js"></script>
     <script src="love-match.js"></script>
     <script src="year-ess.js"></script>

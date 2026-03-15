@@ -107,40 +107,14 @@ async function attemptUnlock(code) {
   return true;
 }
 
-// ── Save / Delete Profiles ────────────────────────────────
-async function saveCurrentProfile() {
-  if (!currentUser) { showAuthModal('login'); return; }
-  // Grab data from the live form values / results
-  const fn = document.getElementById('firstName')?.value.trim() || '';
-  const mn = document.getElementById('middleName')?.value.trim() || '';
-  const ln = document.getElementById('lastName')?.value.trim() || '';
-  const dob = document.getElementById('dob')?.value || '';
-  const pyNum = document.getElementById('py-number')?.textContent || '';
-  if (!fn || !dob) { showToast('No active profile to save', 'error'); return; }
-  const profileName = [fn, mn, ln].filter(Boolean).join(' ');
-  // Check for duplicate
-  const exists = savedProfiles.find(p =>
-    p.first_name === fn && p.last_name === ln && p.dob === dob);
-  if (exists) { showToast(`${profileName} is already saved!`); return; }
-  const { data, error } = await sb.from('saved_profiles').insert({
-    user_id: currentUser.id,
-    profile_name: profileName,
-    first_name: fn, middle_name: mn, last_name: ln, dob,
-    profile_data: { py_number: pyNum }
-  }).select().single();
-  if (error) { showToast('Could not save profile', 'error'); return; }
-  savedProfiles.unshift(data);
-  renderSavedProfiles();
-  showToast(`✦ ${profileName} saved!`);
-  const btn = document.getElementById('save-profile-btn');
-  if (btn) { btn.classList.add('saved'); btn.innerHTML = '✅ Saved to More Charts'; }
-}
-
 async function deleteProfile(id) {
+  if (!currentUser) return;
   await sb.from('saved_profiles').delete().eq('id', id).eq('user_id', currentUser.id);
   savedProfiles = savedProfiles.filter(p => p.id !== id);
-  renderSavedProfiles();
-  showToast('Profile removed');
+  if (typeof renderProfilesPanel === 'function') {
+    renderProfilesPanel();
+  }
+  showToast('Profile removed ✦');
 }
 
 function loadSavedProfileIntoForm(profile) {
@@ -371,23 +345,25 @@ async function handleUnlockSubmit() {
   const errEl = document.getElementById('unlock-error');
   const sucEl = document.getElementById('unlock-success-msg');
   const btn = document.getElementById('unlock-submit-btn');
+  if (!code) return;
   errEl.textContent = '';
   btn.disabled = true; btn.textContent = 'Checking…';
+  
   try {
     const ok = await attemptUnlock(code);
     if (ok) {
-      sucEl.style.display = 'block';
+      if (sucEl) sucEl.style.display = 'block';
       btn.style.display = 'none';
       showToast('🔓 Full access unlocked! Everything is yours.');
       setTimeout(closeUnlockModal, 2000);
     } else {
       errEl.textContent = 'Incorrect code. Please try again.';
+      btn.disabled = false; btn.textContent = 'Unlock';
     }
   } catch (err) {
-    errEl.textContent = 'Something went wrong. Please try again.';
-  } finally {
-    btn.disabled = false;
-    if (!isUnlocked()) { btn.style.display = ''; btn.textContent = 'Unlock'; }
+    errEl.textContent = 'Error verifying code. Try again.';
+    console.error(err);
+    btn.disabled = false; btn.textContent = 'Unlock';
   }
 }
 

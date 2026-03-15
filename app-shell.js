@@ -696,4 +696,115 @@ document.addEventListener('DOMContentLoaded', () => {
       if (e.changedTouches[0].clientX - startX > 80) closeProfileDetail();
     }, { passive: true });
   }
+
+  /* ─────────────────────────────────────────────────────────────
+     FORENSICS CHART GENERATOR LOGIC
+  ───────────────────────────────────────────────────────────── */
+  const csForm      = document.getElementById('cs-chart-form');
+  const csErrEl     = document.getElementById('cs-form-error');
+  const csResultEl  = document.getElementById('cr-chart-result');
+  const csSubmitBtn = document.getElementById('cs-chart-btn');
+  const csTargetSec = document.getElementById('cs-target-section');
+  const modeBtnAll      = document.getElementById('mode-btn-all');
+  const modeBtnForensic = document.getElementById('mode-btn-forensic');
+
+  if (csForm) {
+    let isForensicMode = false;
+
+    function setForensicMode(forensic) {
+      isForensicMode = forensic;
+      if (forensic) {
+        if(modeBtnForensic) {
+          modeBtnForensic.style.background = 'rgba(239,68,68,0.15)';
+          modeBtnForensic.style.color = '#ef4444';
+        }
+        if(modeBtnAll) {
+          modeBtnAll.style.background = 'transparent';
+          modeBtnAll.style.color = 'rgba(255,255,255,0.5)';
+        }
+        if(csTargetSec) csTargetSec.style.display = 'block';
+        if(csSubmitBtn) {
+          csSubmitBtn.style.background = 'rgba(239,68,68,0.2)';
+          csSubmitBtn.style.borderColor = '#ef4444';
+          csSubmitBtn.style.color = '#ef4444';
+          csSubmitBtn.innerHTML = '💀 Generate Forensic Trace';
+        }
+      } else {
+        if(modeBtnAll) {
+          modeBtnAll.style.background = 'rgba(252,231,80,0.12)';
+          modeBtnAll.style.color = '#fce750';
+        }
+        if(modeBtnForensic) {
+          modeBtnForensic.style.background = 'transparent';
+          modeBtnForensic.style.color = 'rgba(255,255,255,0.5)';
+        }
+        if(csTargetSec) csTargetSec.style.display = 'none';
+        if(csSubmitBtn) {
+          csSubmitBtn.style.background = 'rgba(252,231,80,0.15)';
+          csSubmitBtn.style.borderColor = '#fce750';
+          csSubmitBtn.style.color = '#fce750';
+          csSubmitBtn.innerHTML = '✦ Generate Full Chart';
+        }
+      }
+    }
+
+    if(modeBtnAll) modeBtnAll.addEventListener('click', () => setForensicMode(false));
+    if(modeBtnForensic) modeBtnForensic.addEventListener('click', () => setForensicMode(true));
+
+    csForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if(csErrEl) { csErrEl.style.display = 'none'; csErrEl.textContent = ''; }
+
+      const name  = document.getElementById('cs-name').value.trim();
+      const month = parseInt(document.getElementById('cs-month').value, 10);
+      const day   = parseInt(document.getElementById('cs-day').value, 10);
+      const year  = parseInt(document.getElementById('cs-year').value, 10);
+
+      if (!name || isNaN(month) || isNaN(day) || isNaN(year)) {
+        if(csErrEl) { csErrEl.textContent = 'Please enter valid subject name and date of birth details.'; csErrEl.style.display = 'block'; }
+        return;
+      }
+
+      let fInfo = null;
+      if (isForensicMode) {
+        const fMonth = parseInt(document.getElementById('f-month').value, 10);
+        const fDay   = parseInt(document.getElementById('f-day').value, 10);
+        const fYear  = parseInt(document.getElementById('f-year').value, 10);
+        const fTime  = document.getElementById('f-time').value;
+
+        if (isNaN(fMonth) || isNaN(fDay) || isNaN(fYear)) {
+          if(csErrEl) { csErrEl.textContent = 'Please enter the exact Target Month, Day, and Year for the forensic trace.'; csErrEl.style.display = 'block'; }
+          return;
+        }
+
+        let timeSum = null;
+        if (fTime && typeof E !== 'undefined') {
+          let [hours, minutes] = fTime.split(':').map(Number);
+          let displayHours = hours % 12 || 12;
+          let rawSum = String(displayHours).split('').map(Number).reduce((a, b) => a + b, 0) +
+                       String(minutes).split('').map(Number).reduce((a, b) => a + b, 0);
+          timeSum = E.reduceToSingle(rawSum);
+          const trail = E.compoundTrail(rawSum);
+          const pnMatch = trail.split('/').slice(0,-1).find(v => ['11','13','16','9','7','19'].includes(v));
+          if (pnMatch) timeSum = parseInt(pnMatch);
+        }
+        fInfo = { month: fMonth, day: fDay, year: fYear, timeSum, timeRaw: fTime };
+      }
+
+      try {
+        if (typeof window.ChartRenderer !== 'undefined') {
+          csResultEl.innerHTML = window.ChartRenderer.renderFullChart(name, day, month, year, fInfo);
+          const newSlider = csResultEl.querySelector('#cr-year-slider');
+          if (newSlider && fInfo) newSlider.value = fInfo.year;
+          window.ChartRenderer.wireChartInteractions(csResultEl);
+          csResultEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+          throw new Error('Chart engine not loaded. Please refresh the page.');
+        }
+      } catch (err) {
+        console.error(err);
+        if(csErrEl) { csErrEl.textContent = err.message || 'Error generating chart. Please check console.'; csErrEl.style.display = 'block'; }
+      }
+    });
+  }
 });
