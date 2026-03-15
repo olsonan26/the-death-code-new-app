@@ -391,82 +391,35 @@ async function handleUnlockSubmit() {
   }
 }
 
-// ── UI: Sidebar ───────────────────────────────────────────
-function openSidebar() {
-  document.getElementById('sidebar-panel').classList.add('open');
-  document.getElementById('sidebar-backdrop').classList.add('visible');
-  document.getElementById('sidebar-toggle').classList.add('open');
-  updateSidebarDashboard();
-}
-function closeSidebar() {
-  document.getElementById('sidebar-panel').classList.remove('open');
-  document.getElementById('sidebar-backdrop').classList.remove('visible');
-  document.getElementById('sidebar-toggle').classList.remove('open');
-}
-function toggleSidebar() {
-  document.getElementById('sidebar-panel').classList.contains('open') ? closeSidebar() : openSidebar();
-}
-function toggleSidebarSection(id) {
-  document.getElementById(id)?.classList.toggle('collapsed');
-}
+// ── UI: Sidebar (graceful no-ops — sidebar removed in new layout) ─────
+function openSidebar()  { /* sidebar replaced by bottom nav */ }
+function closeSidebar() { /* no-op */  }
+function toggleSidebar(){ /* no-op */  }
+function toggleSidebarSection(id) { document.getElementById(id)?.classList.toggle('collapsed'); }
 
 function updateHeaderAuthUI() {
   const area = document.getElementById('header-auth-area');
-  if (!area) return;
-  if (currentUser) {
-    const name = (currentUser.email || '').split('@')[0];
-    const badge = isUnlocked() ? `<span class="unlocked-badge">🔓 Full Access</span>` : '';
-    area.innerHTML = `
-      ${badge}
-      <button class="header-auth-btn" onclick="openSidebar()">👤 ${name}</button>`;
-  } else {
-    area.innerHTML = `<button class="header-auth-btn" onclick="showAuthModal('login')">Sign In / Register</button>`;
+  if (area) {
+    if (currentUser) {
+      const name = (currentUser.email || '').split('@')[0];
+      const badge = isUnlocked() ? `<span class="unlocked-badge">🔓 Full Access</span>` : '';
+      area.innerHTML = `${badge}<button class="header-auth-btn" onclick="openAccountSheet()">👤 ${name}</button>`;
+    } else {
+      area.innerHTML = `<button class="header-auth-btn" onclick="showAuthModal('login')">Sign In / Register</button>`;
+    }
   }
+  // Refresh home dashboard greeting if that function exists (defined in app-shell.js)
+  if (typeof refreshHomeDashboard === 'function') refreshHomeDashboard();
 }
 
-function updateSidebarDashboard() {
-  const userSection = document.getElementById('sidebar-user-section');
-  const guestSection = document.getElementById('sidebar-guest-section');
-  if (!userSection || !guestSection) return;
-  if (currentUser) {
-    userSection.style.display = '';
-    guestSection.style.display = 'none';
-    const name = (currentUser.email || '').split('@')[0];
-    const initial = name[0].toUpperCase();
-    document.getElementById('sidebar-avatar').textContent = initial;
-    document.getElementById('sidebar-display-name').textContent = name;
-    document.getElementById('sidebar-display-email').textContent = currentUser.email;
-    // Dashboard card
-    const pyNum = document.getElementById('py-number')?.textContent || '—';
-    const fn = document.getElementById('firstName')?.value || 'You';
-    document.getElementById('sidebar-py-num').textContent = pyNum;
-    document.getElementById('sidebar-py-name').textContent = fn;
-  } else {
-    userSection.style.display = 'none';
-    guestSection.style.display = '';
-  }
-}
+function updateSidebarDashboard() { /* no-op — sidebar removed */ }
 
 function renderSavedProfiles() {
+  // app-shell.js overrides this — this stub is a fallback
   const list = document.getElementById('sidebar-profiles-list');
-  if (!list) return;
-  if (!currentUser || savedProfiles.length === 0) {
-    list.innerHTML = `<div class="sidebar-empty-state"><span class="empty-icon">📂</span>No saved profiles yet.<br>Look someone up and save them here!</div>`;
-    return;
-  }
-  list.innerHTML = savedProfiles.map(p => {
-    const initial = (p.profile_name || p.first_name || '?')[0].toUpperCase();
-    const pyNum = p.profile_data?.py_number || '—';
-    return `
-      <div class="sidebar-profile-item" onclick="loadSavedProfileIntoForm(${JSON.stringify(p).replace(/"/g, '&quot;')})">
-        <div class="sidebar-profile-avatar">${initial}</div>
-        <div class="sidebar-profile-info">
-          <div class="sidebar-profile-name">${p.profile_name}</div>
-          <div class="sidebar-profile-dob">${p.dob} · PY ${pyNum}</div>
-        </div>
-        <button class="sidebar-profile-delete" onclick="event.stopPropagation(); deleteProfile('${p.id}')" title="Remove">✕</button>
-      </div>`;
-  }).join('');
+  if (list) list.innerHTML = '';
+  // Trigger profiles panel refresh if available
+  if (typeof renderProfilesPanel === 'function') renderProfilesPanel();
 }
 
 // Intercept monthly accordion clicks for paywall
