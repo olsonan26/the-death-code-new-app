@@ -93,11 +93,16 @@
 /* ── Bottom Navigation ────────────────────────────────────── */
 #bottom-nav {
   position: fixed; bottom: 0; left: 0; right: 0; height: 80px;
-  background: rgba(10, 3, 24, 0.96);
+  background: rgba(10, 3, 24, 0.97);
   border-top: 1px solid rgba(135,22,217,0.2);
   backdrop-filter: blur(20px);
+  display: flex; align-items: center;
+  z-index: 900; padding: 0 4px 8px;
+}
+/* Tab groups equalize space so + is truly centered */
+.nav-left-group, .nav-right-group {
   display: flex; align-items: center; justify-content: space-around;
-  z-index: 900; padding: 0 8px 8px;
+  flex: 1; height: 100%;
 }
 .nav-tab-btn {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -450,3 +455,93 @@
 
 /* ── Utility ──────────────────────────────────────────────── */
 .hidden { display: none !important; }
+
+/* ── Section PY badge (large) ─────────────────────────────── */
+.section-py-badge-lg {
+  font-size: 64px; font-weight: 900; color: #a855f7;
+  font-family: 'Outfit', sans-serif; line-height: 1;
+  text-align: center; margin: 10px 0 14px;
+  text-shadow: 0 0 40px rgba(168,85,247,0.5);
+}
+
+/* ── Results Choice Overlay ───────────────────────────────── */
+#results-choice-overlay {
+  position: fixed; inset: 0; z-index: 3000;
+  background: rgba(0,0,0,0.75); backdrop-filter: blur(12px);
+  display: flex; align-items: flex-end; justify-content: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+#results-choice-overlay.visible { opacity: 1; pointer-events: all; }
+
+.results-choice-sheet {
+  background: linear-gradient(160deg, #0e0228 0%, #180840 50%, #0e0228 100%);
+  border: 1px solid rgba(135,22,217,0.3);
+  border-radius: 28px 28px 0 0;
+  padding: 20px 24px 40px;
+  width: 100%; max-width: 560px;
+  transform: translateY(100%);
+  transition: transform 0.4s cubic-bezier(0.25,0.46,0.45,0.94);
+  box-shadow: 0 -20px 60px rgba(135,22,217,0.25);
+}
+#results-choice-overlay.visible .results-choice-sheet { transform: translateY(0); }
+
+.results-choice-handle {
+  width: 44px; height: 4px; background: rgba(255,255,255,0.15);
+  border-radius: 2px; margin: 0 auto 20px;
+}
+.results-choice-top {
+  display: flex; align-items: center; gap: 14px; margin-bottom: 18px;
+  padding-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.07);
+}
+.results-choice-avatar {
+  width: 48px; height: 48px; border-radius: 50%; flex-shrink: 0;
+  background: linear-gradient(135deg, #8716d9, #5a2da0);
+  border: 2px solid rgba(135,22,217,0.5);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; font-weight: 800; color: #fff;
+}
+.results-choice-greeting { font-size: 13px; color: rgba(255,255,255,0.5); }
+.results-choice-greeting span { color: #fff; font-weight: 700; }
+.results-choice-py { font-size: 18px; font-weight: 800; color: #a855f7; font-family: 'Outfit', sans-serif; margin-top: 2px; }
+.results-choice-py span { font-size: 28px; }
+.results-choice-label {
+  font-size: 11px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.1em; color: rgba(168,85,247,0.7); margin-bottom: 12px;
+}
+.results-choice-grid { display: flex; flex-direction: column; gap: 9px; margin-bottom: 18px; }
+
+.rc-option {
+  width: 100%; display: flex; align-items: center; gap: 13px;
+  padding: 13px 15px; border-radius: 16px;
+  background: rgba(135,22,217,0.08); border: 1px solid rgba(135,22,217,0.18);
+  cursor: pointer; transition: all 0.2s ease; text-align: left;
+  font-family: inherit; color: inherit; -webkit-tap-highlight-color: transparent;
+}
+.rc-option:hover {
+  background: rgba(135,22,217,0.18); border-color: rgba(135,22,217,0.4);
+  transform: translateY(-1px);
+}
+.rc-option:active { transform: scale(0.98); }
+.rc-option-icon { font-size: 24px; line-height: 1; flex-shrink: 0; width: 34px; text-align: center; }
+.rc-option-text { flex: 1; }
+.rc-option-title { font-size: 15px; font-weight: 700; color: #fff; }
+.rc-option-desc { font-size: 12px; color: rgba(255,255,255,0.4); margin-top: 1px; }
+.rc-option-arrow { font-size: 22px; color: rgba(135,22,217,0.6); flex-shrink: 0; transition: transform 0.2s; }
+.rc-option:hover .rc-option-arrow { transform: translateX(4px); color: #a855f7; }
+
+.rc-close-btn {
+  display: block; width: 100%; padding: 12px;
+  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 14px; color: rgba(255,255,255,0.45);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  font-family: inherit; transition: all 0.2s;
+}
+.rc-close-btn:hover { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.7); }
+
+/* ── Save profile button saved state ─────────────────────── */
+#save-profile-btn.saved {
+  background: rgba(50,200,100,0.1);
+  border-color: rgba(50,200,100,0.3);
+  color: #6ee7a0;
+}

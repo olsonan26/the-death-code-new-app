@@ -1,19 +1,16 @@
 /* ═══════════════════════════════════════════════════════════
    APP SHELL — vibrationalidentity.com
-   SPA navigation, auth splash, form auto-fill, profiles panel
+   v3 — fixes splash, add-person hang, save-profile, results
+        choice screen, + centering, typewriter speed
    ═══════════════════════════════════════════════════════════ */
 'use strict';
 
 /* ─────────────────────────────────────────────────────────────
-   STUB: keep auth-system.js happy — it references these
-   Our overrides run AFTER auth-system loads (we load last)
+   STUB: keep auth-system.js happy (sidebar removed in new layout)
 ───────────────────────────────────────────────────────────── */
-// auth-system.js defines openSidebar/closeSidebar — we shadow them
-// so any call to closeSidebar() after signOut is a no-op
-const _realCloseSidebar = window.closeSidebar;
-window.openSidebar   = function() {};
-window.closeSidebar  = function() {};
-window.toggleSidebar = function() {};
+window.openSidebar         = function() {};
+window.closeSidebar        = function() {};
+window.toggleSidebar       = function() {};
 window.updateSidebarDashboard = function() {};
 
 /* ─────────────────────────────────────────────────────────────
@@ -27,18 +24,17 @@ function switchTab(tabName) {
 
   const panel = document.getElementById(`${tabName}-panel`);
   if (panel) panel.classList.add('active');
-
   const btn = document.getElementById(`nav-${tabName}`);
   if (btn) btn.classList.add('active');
-
   activeTab = tabName;
 
-  if (tabName === 'profiles')  renderProfilesPanel();
+  if (tabName === 'profiles')  { loadSavedProfilesIfNeeded(); renderProfilesPanel(); }
   if (tabName === 'home')      refreshHomeDashboard();
 }
 
 /* ─────────────────────────────────────────────────────────────
-   AUTH SPLASH
+   AUTH SPLASH — always shows first; hides only after login or
+   explicit "Continue as Guest" click.
 ───────────────────────────────────────────────────────────── */
 function hideSplash() {
   const splash = document.getElementById('auth-splash');
@@ -48,27 +44,112 @@ function showSplash() {
   const splash = document.getElementById('auth-splash');
   if (splash) splash.classList.remove('hidden');
 }
-function splashCreateAccount() { hideSplash(); showAuthModal('register'); }
-function splashSignIn()        { hideSplash(); showAuthModal('login'); }
+function splashCreateAccount() { showAuthModal('register'); }
+function splashSignIn()        { showAuthModal('login'); }
 function splashGuestMode()     { hideSplash(); }
 
 /* ─────────────────────────────────────────────────────────────
-   FORM SUBMIT — script.js handles the real calculation
-   App.init() registers: DOM.form.addEventListener('submit', ...)
-   We just dispatch the submit event — which App picks up.
+   FORM SUBMIT — calls App.handleFormSubmit() from script.js
+   Then shows the results CHOICE SCREEN instead of raw output.
 ───────────────────────────────────────────────────────────── */
 function runCalculation() {
-  const form = document.getElementById('py-form');
-  if (!form) return;
-  // Let the existing App handler run (it calls e.preventDefault internally)
-  form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-  // After calc runs, save user's own profile for future auto-load
-  setTimeout(saveUserOwnProfile, 1800);
+  // Actually run the numerology calc (defined in script.js as App.handleFormSubmit)
+  if (typeof App !== 'undefined' && typeof App.handleFormSubmit === 'function') {
+    App.handleFormSubmit();
+  } else {
+    const form = document.getElementById('py-form');
+    if (form) form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  }
+  setTimeout(saveUserOwnProfile, 2000);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   RESULTS CHOICE SCREEN
+   After calculation, instead of jumping straight to the typewriter
+   description, we show a "What do you want to explore?" menu card.
+   The user picks a section; clicking opens the full result.
+───────────────────────────────────────────────────────────── */
+// Hook into App.showResults to intercept after the loading animation
+// We patch showResults to call our choice screen after setting data.
+let _resultsIntercepted = false;
+
+function hookResultsChoiceScreen() {
+  if (_resultsIntercepted || typeof App === 'undefined') return;
+  _resultsIntercepted = true;
+
+  const orig = App.showResults.bind(App);
+  App.showResults = function() {
+    // Run original (populates py number etc.)
+    orig();
+    // After cards animate in, overlay choice screen if elements exist
+    setTimeout(showResultsChoiceScreen, 100);
+  };
+}
+
+const RESULT_SECTIONS = [
+  { id: 'yearly',   icon: '🌀', label: 'Yearly Cycle',       desc: 'Your Personal Year number & what it means' },
+  { id: 'monthly',  icon: '🗓', label: 'Monthly Guidance',    desc: 'Month-by-month breakdown for the year' },
+  { id: 'yearess',  icon: '✦',  label: 'Year Essence',        desc: 'Your deeper Ess vibration this year' },
+  { id: 'mind',     icon: '🧠', label: "Mind's Strategy",     desc: 'Your hidden mental default mode' },
+  { id: 'firstname',icon: '🔤', label: 'First Name Insight',  desc: 'What your first name reveals about you' },
+];
+
+function showResultsChoiceScreen() {
+  const overlay = document.getElementById('results-choice-overlay');
+  if (!overlay) return;
+  const fn = document.getElementById('firstName')?.value?.trim() || 'You';
+  const pyNum = document.getElementById('py-number')?.textContent || '?';
+
+  document.getElementById('rc-name').textContent  = fn;
+  document.getElementById('rc-pynum').textContent = pyNum;
+
+  overlay.classList.add('visible');
+}
+
+function closeResultsChoice() {
+  document.getElementById('results-choice-overlay')?.classList.remove('visible');
+}
+
+function openResultSection(sectionId) {
+  closeResultsChoice();
+
+  switch(sectionId) {
+    case 'yearly':
+      // Show the full typewriter description card (already rendered by App.showResults)
+      // Just scroll to it
+      setTimeout(() => {
+        document.getElementById('card-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 100);
+      break;
+
+    case 'monthly':
+      // Scroll to monthly accordion; if paywall show unlock modal
+      setTimeout(() => {
+        if (!isUnlocked()) { showUnlockModal(); return; }
+        document.getElementById('monthly-accordion')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 100);
+      break;
+
+    case 'yearess':
+      setTimeout(() => openYearEssModal(), 100);
+      break;
+
+    case 'mind':
+      setTimeout(() => openMindModeModal(), 100);
+      break;
+
+    case 'firstname':
+      // Show first name insight modal if it exists
+      setTimeout(() => {
+        if (typeof openFirstNameModal === 'function') openFirstNameModal();
+        else if (typeof openFNModal === 'function') openFNModal();
+      }, 100);
+      break;
+  }
 }
 
 /* ─────────────────────────────────────────────────────────────
    USER'S OWN PROFILE — AUTO-SAVE & AUTO-LOAD
-   We store the user's personal data in user_settings extra cols
 ───────────────────────────────────────────────────────────── */
 async function saveUserOwnProfile() {
   if (!currentUser) return;
@@ -78,10 +159,10 @@ async function saveUserOwnProfile() {
   const dob   = document.getElementById('dob')?.value               || '';
   const email = document.getElementById('email')?.value.trim()      || '';
 
-  if (!fn || !dob) return; // nothing to save yet
+  if (!fn || !dob) return;
 
   try {
-    await sb.from('user_settings').upsert({
+    const { error } = await sb.from('user_settings').upsert({
       id:              currentUser.id,
       email:           currentUser.email,
       own_first_name:  fn,
@@ -91,17 +172,14 @@ async function saveUserOwnProfile() {
       own_email:       email
     }, { onConflict: 'id' });
 
-    // Update our local cache
-    if (userSettings) {
+    if (!error && userSettings) {
       userSettings.own_first_name  = fn;
       userSettings.own_middle_name = mn;
       userSettings.own_last_name   = ln;
       userSettings.own_dob         = dob;
+      refreshHomeDashboard();
     }
-    refreshHomeDashboard();
-  } catch (e) {
-    // Silent — persisting is best-effort
-  }
+  } catch (e) { /* silent */ }
 }
 
 function autoLoadUserProfile() {
@@ -111,48 +189,50 @@ function autoLoadUserProfile() {
   const ln  = userSettings.own_last_name   || '';
   const dob = userSettings.own_dob         || '';
 
-  if (!fn || !dob) return; // first-time user, no stored data
+  if (!fn || !dob) return; // first-time user
 
   const fnEl  = document.getElementById('firstName');
   const mnEl  = document.getElementById('middleName');
   const lnEl  = document.getElementById('lastName');
   const dobEl = document.getElementById('dob');
+  const emEl  = document.getElementById('email');
 
-  // Fill only if currently empty
   if (fnEl  && !fnEl.value)  fnEl.value  = fn;
   if (mnEl  && !mnEl.value)  mnEl.value  = mn;
   if (lnEl  && !lnEl.value)  lnEl.value  = ln;
   if (dobEl && !dobEl.value) dobEl.value = dob;
+  if (emEl  && !emEl.value)  emEl.value  = userSettings.own_email || currentUser?.email || '';
 
-  // Auto-trigger calculation only if results card not already showing
+  // Auto-run calculation only if not already showing results
   setTimeout(() => {
     const resultsCard = document.getElementById('card-results');
-    const resultsVisible = resultsCard && !resultsCard.classList.contains('hidden');
-    if (!resultsVisible) runCalculation();
-  }, 400);
+    if (!resultsCard || resultsCard.classList.contains('hidden')) {
+      runCalculation();
+    }
+  }, 500);
 }
 
 /* ─────────────────────────────────────────────────────────────
-   HOME PANEL — greeting + PY summary
+   HOME PANEL — greeting
 ───────────────────────────────────────────────────────────── */
 function refreshHomeDashboard() {
   const greetEl   = document.getElementById('home-greeting-name');
   const avatarBtn = document.getElementById('home-avatar-btn');
-  if (!greetEl || !avatarBtn) return;
+  if (!greetEl) return;
 
   if (currentUser) {
     const fn      = userSettings?.own_first_name || (currentUser.email || '').split('@')[0];
     const initial = (fn[0] || '?').toUpperCase();
-    greetEl.textContent   = fn;
-    avatarBtn.textContent = initial;
+    greetEl.textContent = fn;
+    if (avatarBtn) avatarBtn.textContent = initial;
   } else {
-    greetEl.textContent   = 'Guest';
-    avatarBtn.textContent = '?';
+    greetEl.textContent = 'Guest';
+    if (avatarBtn) avatarBtn.textContent = '?';
   }
 }
 
 /* ─────────────────────────────────────────────────────────────
-   ADD PERSON MODAL
+   ADD PERSON MODAL — Fixed stuck "Adding..." bug
 ───────────────────────────────────────────────────────────── */
 function openAddPersonModal() {
   if (!currentUser) { showAuthModal('login'); return; }
@@ -170,9 +250,15 @@ function closeAddPersonModal() {
   });
   const err = document.getElementById('add-person-error');
   if (err) err.textContent = '';
+  // Always re-enable button
+  const btn = document.getElementById('ap-submit-btn');
+  if (btn) { btn.disabled = false; btn.textContent = 'Add to My Profiles ✦'; }
 }
 
 async function submitAddPerson() {
+  // Re-check login state first (before disabling button)
+  if (!currentUser) { closeAddPersonModal(); showAuthModal('login'); return; }
+
   const fn    = document.getElementById('ap-first-name')?.value.trim() || '';
   const mn    = document.getElementById('ap-middle-name')?.value.trim() || '';
   const ln    = document.getElementById('ap-last-name')?.value.trim()  || '';
@@ -181,9 +267,15 @@ async function submitAddPerson() {
   const btn   = document.getElementById('ap-submit-btn');
 
   if (errEl) errEl.textContent = '';
-  if (!fn)  { if (errEl) errEl.textContent = 'Please enter at least a first name.'; return; }
-  if (!dob) { if (errEl) errEl.textContent = 'Please enter a date of birth.'; return; }
-  if (!currentUser) { closeAddPersonModal(); showAuthModal('login'); return; }
+
+  if (!fn)  {
+    if (errEl) errEl.textContent = 'Please enter at least a first name.';
+    return;
+  }
+  if (!dob) {
+    if (errEl) errEl.textContent = 'Please enter a date of birth.';
+    return;
+  }
 
   if (btn) { btn.disabled = true; btn.textContent = 'Adding…'; }
 
@@ -191,10 +283,12 @@ async function submitAddPerson() {
     const pyNum       = computePY(dob);
     const profileName = [fn, mn, ln].filter(Boolean).join(' ');
 
+    // Check for duplicates in local cache
     const dup = (savedProfiles || []).find(p =>
       p.first_name === fn && p.last_name === ln && p.dob === dob);
     if (dup) {
       if (errEl) errEl.textContent = `${profileName} is already in your profiles.`;
+      if (btn) { btn.disabled = false; btn.textContent = 'Add to My Profiles ✦'; }
       return;
     }
 
@@ -208,38 +302,91 @@ async function submitAddPerson() {
       profile_data: { py_number: pyNum }
     }).select().single();
 
-    if (error) throw error;
+    if (error) {
+      console.error('Save profile error:', error);
+      if (errEl) errEl.textContent = `Could not save: ${error.message}`;
+      if (btn) { btn.disabled = false; btn.textContent = 'Add to My Profiles ✦'; }
+      return;
+    }
+
+    if (!savedProfiles) window.savedProfiles = [];
     savedProfiles.unshift(data);
     closeAddPersonModal();
     showToast(`✦ ${profileName} added!`);
     switchTab('profiles');
 
   } catch(err) {
-    if (errEl) errEl.textContent = 'Could not save. Please try again.';
-    console.error(err);
-  } finally {
+    console.error('submitAddPerson error:', err);
+    if (errEl) errEl.textContent = `Error: ${err.message || 'Could not save. Please try again.'}`;
     if (btn) { btn.disabled = false; btn.textContent = 'Add to My Profiles ✦'; }
   }
 }
 
 function computePY(dobStr) {
   try {
-    const dob   = new Date(dobStr + 'T00:00:00');
-    const month = dob.getMonth() + 1;
-    const day   = dob.getDate();
+    const d     = new Date(dobStr + 'T00:00:00');
+    const month = d.getMonth() + 1;
+    const day   = d.getDate();
     const yr    = new Date().getFullYear();
-    const sumD  = (n) => {
-      let v = n;
-      while (v > 9) v = String(v).split('').reduce((a, d) => a + parseInt(d), 0);
-      return v;
-    };
-    return sumD(month + day + sumD(yr));
+    const reduce = (n) => { let v = n; while (v > 9) v = String(v).split('').reduce((a,d)=>a+parseInt(d),0); return v; };
+    return reduce(month + day + reduce(yr));
   } catch { return '—'; }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   SAVE CURRENT PROFILE (from home results) — hardened version
+───────────────────────────────────────────────────────────── */
+async function saveCurrentProfile() {
+  if (!currentUser) { showAuthModal('login'); return; }
+
+  const fn    = document.getElementById('firstName')?.value.trim() || '';
+  const mn    = document.getElementById('middleName')?.value.trim() || '';
+  const ln    = document.getElementById('lastName')?.value.trim() || '';
+  const dob   = document.getElementById('dob')?.value || '';
+  const pyNum = document.getElementById('py-number')?.textContent?.trim() || '';
+
+  if (!fn || !dob) { showToast('No active profile to save', 'error'); return; }
+
+  const profileName = [fn, mn, ln].filter(Boolean).join(' ');
+  const exists = (savedProfiles || []).find(p =>
+    p.first_name === fn && p.last_name === ln && p.dob === dob);
+  if (exists) { showToast(`${profileName} is already saved!`); return; }
+
+  const btn = document.getElementById('save-profile-btn');
+  if (btn) { btn.disabled = true; btn.innerHTML = '⏳ Saving…'; }
+
+  try {
+    const { data, error } = await sb.from('saved_profiles').insert({
+      user_id:      currentUser.id,
+      profile_name: profileName,
+      first_name:   fn,
+      middle_name:  mn,
+      last_name:    ln,
+      dob,
+      profile_data: { py_number: pyNum }
+    }).select().single();
+
+    if (error) throw error;
+
+    if (!savedProfiles) window.savedProfiles = [];
+    savedProfiles.unshift(data);
+    showToast(`✦ ${profileName} saved to Profiles!`);
+    if (btn) { btn.classList.add('saved'); btn.innerHTML = '✅ Saved to Profiles'; btn.disabled = false; }
+  } catch(e) {
+    console.error('saveCurrentProfile:', e);
+    showToast('Could not save profile', 'error');
+    if (btn) { btn.disabled = false; btn.innerHTML = '💾 Save to More Charts'; }
+  }
 }
 
 /* ─────────────────────────────────────────────────────────────
    PROFILES PANEL
 ───────────────────────────────────────────────────────────── */
+async function loadSavedProfilesIfNeeded() {
+  if (!currentUser || (savedProfiles && savedProfiles.length > 0)) return;
+  await loadSavedProfiles(); // defined in auth-system.js
+}
+
 function renderProfilesPanel() {
   const container = document.getElementById('profiles-panel-content');
   if (!container) return;
@@ -260,13 +407,13 @@ function renderProfilesPanel() {
       <div class="profiles-empty">
         <span class="profiles-empty-icon">👥</span>
         <div class="profiles-empty-title">No profiles saved yet</div>
-        <div class="profiles-empty-sub">Tap the + in the middle of the nav bar to add someone and explore their numerological blueprint.</div>
+        <div class="profiles-empty-sub">Tap the + button to add someone and explore their numerological blueprint.</div>
         <button class="profiles-empty-btn" onclick="openAddPersonModal()">+ Add Your First Person</button>
       </div>`;
     return;
   }
 
-  const count = `${savedProfiles.length} ${savedProfiles.length === 1 ? 'person' : 'people'} saved`;
+  const count = `${savedProfiles.length} ${savedProfiles.length === 1 ? 'person' : 'people'}`;
   container.innerHTML = `
     <div class="profiles-header-bar">
       <div class="profiles-title">My Profiles</div>
@@ -290,18 +437,16 @@ function renderProfilesPanel() {
             <div class="profile-card-right">
               <div class="profile-card-py">PY ${pyNum}</div>
               <button class="profile-card-delete-btn"
-                onclick="event.stopPropagation(); confirmDeleteProfile('${p.id}', '${(p.profile_name||'').replace(/'/g, "\\'")}')">✕</button>
+                onclick="event.stopPropagation(); confirmDeleteProfile('${p.id}', '${(p.profile_name||'').replace(/'/g,"\\'")}')" title="Remove">✕</button>
             </div>
           </div>`;
       }).join('')}
     </div>`;
 }
 
-/* Patch auth-system's renderSavedProfiles so it refreshes our panel too */
+/* Override auth-system.js's renderSavedProfiles */
 function renderSavedProfiles() {
-  // Refresh the profiles panel if it's the active tab
   if (activeTab === 'profiles') renderProfilesPanel();
-  // Gracefully handle the old sidebar list (it's gone, so this is a no-op)
   const list = document.getElementById('sidebar-profiles-list');
   if (list) list.innerHTML = '';
 }
@@ -313,7 +458,7 @@ function confirmDeleteProfile(id, name) {
 }
 
 /* ─────────────────────────────────────────────────────────────
-   PROFILE DETAIL SLIDE-IN PANEL
+   PROFILE DETAIL PANEL
 ───────────────────────────────────────────────────────────── */
 let currentDetailProfile = null;
 const SECTION_TABS = [
@@ -333,12 +478,11 @@ function openProfileDetail(profileOrJson) {
   const panel = document.getElementById('profile-detail-panel');
   if (!panel) return;
 
-  document.getElementById('pd-name').textContent = profile.profile_name;
-  document.getElementById('pd-dob').textContent  = profile.dob
-    ? new Date(profile.dob + 'T00:00:00').toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' })
-    : '';
+  document.getElementById('pd-name').textContent   = profile.profile_name;
+  document.getElementById('pd-dob').textContent    = profile.dob
+    ? new Date(profile.dob + 'T00:00:00').toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' }) : '';
   document.getElementById('pd-avatar').textContent = (profile.profile_name || '?')[0].toUpperCase();
-  document.getElementById('pd-py-num').textContent  = `PY ${profile.profile_data?.py_number || '—'}`;
+  document.getElementById('pd-py-num').textContent = `PY ${profile.profile_data?.py_number || '—'}`;
 
   const tabsEl = document.getElementById('pd-section-tabs');
   if (tabsEl) {
@@ -353,18 +497,15 @@ function openProfileDetail(profileOrJson) {
 }
 
 function closeProfileDetail() {
-  const panel = document.getElementById('profile-detail-panel');
-  if (panel) panel.classList.remove('open');
+  document.getElementById('profile-detail-panel')?.classList.remove('open');
   document.body.style.overflow = '';
   currentDetailProfile = null;
 }
 
 function switchSectionTab(sectionId) {
   SECTION_TABS.forEach(t => {
-    const tabBtn = document.getElementById(`stab-${t.id}`);
-    const pane   = document.getElementById(`sp-${t.id}`);
-    if (tabBtn) tabBtn.classList.toggle('active', t.id === sectionId);
-    if (pane)   pane.classList.toggle('active',   t.id === sectionId);
+    document.getElementById(`stab-${t.id}`)?.classList.toggle('active', t.id === sectionId);
+    document.getElementById(`sp-${t.id}`)?.classList.toggle('active',   t.id === sectionId);
   });
 }
 
@@ -384,14 +525,14 @@ function renderDetailSections(profile) {
     </div>`;
 
   const loadBtn = `
-    <button class="profiles-empty-btn" style="margin:24px auto;display:block;max-width:260px"
+    <button class="profiles-empty-btn" style="margin:24px auto;display:block;max-width:280px"
       onclick="loadProfileIntoCalculator()">Load ${fn}'s Full Reading →</button>`;
 
   area.innerHTML = `
     <div class="section-pane active" id="sp-year">
       <div class="section-card">
         <div class="section-card-title">Personal Year ${new Date().getFullYear()}</div>
-        <div class="section-py-badge">${pyNum}</div>
+        <div class="section-py-badge-lg">${pyNum}</div>
         <div class="section-card-text">${getPYBlurb(pyNum)}</div>
       </div>
       ${loadBtn}
@@ -399,19 +540,19 @@ function renderDetailSections(profile) {
     <div class="section-pane" id="sp-months">
       ${unlocked ? `<div class="section-card">
         <div class="section-card-title">Monthly Guidance</div>
-        <div class="section-card-text">Load ${fn}'s full reading below to view their month-by-month guidance with all details.</div>
+        <div class="section-card-text">To view ${fn}'s full month-by-month guidance, load their reading below — it will calculate all 12 months of personalized advice.</div>
       </div>${loadBtn}` : lockCard('Monthly Guidance')}
     </div>
     <div class="section-pane" id="sp-ess">
       ${unlocked ? `<div class="section-card">
         <div class="section-card-title">Year Essence</div>
-        <div class="section-card-text">Load ${fn}'s full reading to calculate their Year Essence and see deeper patterns.</div>
+        <div class="section-card-text">Load ${fn}'s full reading below to calculate their Year Essence and reveal the deeper vibrational theme of their year.</div>
       </div>${loadBtn}` : lockCard('Year Essence')}
     </div>
     <div class="section-pane" id="sp-mind">
       ${unlocked ? `<div class="section-card">
         <div class="section-card-title">Mind's Default Mode</div>
-        <div class="section-card-text">Load ${fn}'s full reading to reveal their hidden mental strategy.</div>
+        <div class="section-card-text">Load ${fn}'s full reading to reveal their hidden mental strategy and default cognitive style.</div>
       </div>${loadBtn}` : lockCard("Mind's Strategy")}
     </div>`;
 }
@@ -421,12 +562,12 @@ function loadProfileIntoCalculator() {
   const p = currentDetailProfile;
   closeProfileDetail();
   switchTab('home');
-  // Clear any current results first (triggers form state)
-  const form = document.getElementById('py-form');
-  if (document.getElementById('card-results') && !document.getElementById('card-results').classList.contains('hidden')) {
+
+  const resultsCard = document.getElementById('card-results');
+  if (resultsCard && !resultsCard.classList.contains('hidden')) {
     if (typeof App !== 'undefined') App.restart();
   }
-  // Populate fields
+
   setTimeout(() => {
     const fnEl  = document.getElementById('firstName');
     const mnEl  = document.getElementById('middleName');
@@ -437,9 +578,7 @@ function loadProfileIntoCalculator() {
     if (mnEl)  mnEl.value  = p.middle_name || '';
     if (lnEl)  lnEl.value  = p.last_name   || '';
     if (dobEl) dobEl.value = p.dob         || '';
-    // Pre-fill email from auth if blank
     if (emEl && !emEl.value) emEl.value = currentUser?.email || '';
-    // Run calculation
     setTimeout(runCalculation, 150);
   }, 300);
 }
@@ -456,7 +595,7 @@ function getPYBlurb(num) {
     8:'A year of achievement, ambition, and material success. Power and recognition come to those who persevere.',
     9:'A year of completion, release, and compassion. Endings make way for something new.',
   };
-  return blurbs[num] || 'A year rich with numerological significance and personal evolution.';
+  return blurbs[num] || 'A year rich with unique numerological significance and personal evolution.';
 }
 
 /* ─────────────────────────────────────────────────────────────
@@ -474,7 +613,6 @@ function openAccountSheet() {
   const asName   = document.getElementById('as-name');
   const asEmail  = document.getElementById('as-email');
   const asBadge  = document.getElementById('as-unlocked-badge');
-
   if (asAvatar) asAvatar.textContent = initial;
   if (asName)   asName.textContent   = name;
   if (asEmail)  asEmail.textContent  = currentUser.email;
@@ -489,22 +627,23 @@ function closeAccountSheet() {
 
 function signOutAndShowSplash() {
   closeAccountSheet();
-  signOut().then(() => { showSplash(); });
+  signOut().then(() => showSplash());
 }
 
 /* ─────────────────────────────────────────────────────────────
    INIT
 ───────────────────────────────────────────────────────────── */
 document.addEventListener('DOMContentLoaded', () => {
-
-  // Switch to home by default
   switchTab('home');
 
-  // Auth state change → auto-load profile, hide splash
+  // Hook results choice screen once App is defined
+  setTimeout(hookResultsChoiceScreen, 200);
+
+  // Auth state changes
   sb.auth.onAuthStateChange(async (event, session) => {
     if (session && session.user) {
+      // User just logged in → hide splash, load their data
       hideSplash();
-      // auth-system.js also fires and loads userSettings — wait briefly
       setTimeout(() => {
         autoLoadUserProfile();
         refreshHomeDashboard();
@@ -512,39 +651,43 @@ document.addEventListener('DOMContentLoaded', () => {
       }, 900);
     } else if (event === 'SIGNED_OUT') {
       showSplash();
+      // Clear local caches
+      window.savedProfiles = [];
     }
   });
 
-  // Check if already logged in on fresh load
+  // On fresh page load — check existing session
   sb.auth.getSession().then(({ data }) => {
     if (data?.session) {
+      // Already logged in — hide splash
       hideSplash();
-      // auth-system.js will load userSettings via its own onAuthStateChange
       setTimeout(() => {
         autoLoadUserProfile();
         refreshHomeDashboard();
       }, 1200);
     }
+    // If no session: splash stays visible (it's the default state)
   });
 
-  // Close add-person overlay on backdrop click
+  // Backdrop clicks to close overlays
   document.getElementById('add-person-overlay')?.addEventListener('click', e => {
     if (e.target.id === 'add-person-overlay') closeAddPersonModal();
   });
-
-  // Close account sheet on overlay click
   document.getElementById('account-sheet-overlay')?.addEventListener('click', e => {
     if (e.target.id === 'account-sheet-overlay') closeAccountSheet();
   });
+  document.getElementById('results-choice-overlay')?.addEventListener('click', e => {
+    if (e.target.id === 'results-choice-overlay') closeResultsChoice();
+  });
 
-  // Enter key to submit add-person form
+  // Enter key in add-person form
   ['ap-first-name','ap-last-name','ap-dob'].forEach(id => {
     document.getElementById(id)?.addEventListener('keydown', e => {
       if (e.key === 'Enter') submitAddPerson();
     });
   });
 
-  // Swipe-to-close on profile detail panel
+  // Swipe-to-close on profile detail
   const detailPanel = document.getElementById('profile-detail-panel');
   if (detailPanel) {
     let startX = 0;
@@ -553,5 +696,4 @@ document.addEventListener('DOMContentLoaded', () => {
       if (e.changedTouches[0].clientX - startX > 80) closeProfileDetail();
     }, { passive: true });
   }
-
 });

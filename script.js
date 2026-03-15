@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ═══════════════════════════════════════════════════════
  *  Personal Year Cycle — App Script
  *  State machine: "form" → "loading" → "results"
@@ -870,9 +870,9 @@ function typewriterWrite(fullText, containerEl, cursorEl, onComplete) {
   let rafId = null;
   let cancelled = false;
 
-  // Speed: ms per character
-  const BASE_SPEED = 8;
-  const PAUSE_PUNCT = { '.': 65, '!': 65, '?': 65, ',': 20, ';': 25, ':': 25 };
+  // Speed: ms per character (3ms = fast premium feel)
+  const BASE_SPEED = 3;
+  const PAUSE_PUNCT = { '.': 30, '!': 30, '?': 30, ',': 10, ';': 12, ':': 12 };
 
   function getDelay(ch) {
     return PAUSE_PUNCT[ch] || BASE_SPEED;

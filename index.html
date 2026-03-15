@@ -460,21 +460,32 @@
 
         <!-- ── BOTTOM NAVIGATION ──────────────────────────── -->
         <nav id="bottom-nav" aria-label="Main navigation">
-            <button class="nav-tab-btn active" id="nav-home" onclick="switchTab('home')">
-                <span class="tab-icon">🏠</span>
-                <span class="tab-label">Home</span>
-            </button>
+            <!-- Left tabs -->
+            <div class="nav-left-group">
+                <button class="nav-tab-btn active" id="nav-home" onclick="switchTab('home')">
+                    <span class="tab-icon">🏠</span>
+                    <span class="tab-label">Home</span>
+                </button>
+                <button class="nav-tab-btn" id="nav-profiles" onclick="switchTab('profiles')">
+                    <span class="tab-icon">👥</span>
+                    <span class="tab-label">Profiles</span>
+                </button>
+            </div>
+            <!-- Center + button -->
             <button id="add-person-nav-btn" onclick="openAddPersonModal()" aria-label="Add person">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             </button>
-            <button class="nav-tab-btn" id="nav-profiles" onclick="switchTab('profiles')">
-                <span class="tab-icon">👥</span>
-                <span class="tab-label">Profiles</span>
-            </button>
-            <button class="nav-tab-btn" id="nav-forensics" onclick="switchTab('forensics')">
-                <span class="tab-icon">💀</span>
-                <span class="tab-label">Forensics</span>
-            </button>
+            <!-- Right tabs -->
+            <div class="nav-right-group">
+                <button class="nav-tab-btn" id="nav-forensics" onclick="switchTab('forensics')">
+                    <span class="tab-icon">💀</span>
+                    <span class="tab-label">Forensics</span>
+                </button>
+                <button class="nav-tab-btn" id="nav-more" onclick="openAccountSheet()">
+                    <span class="tab-icon">⚙️</span>
+                    <span class="tab-label">Account</span>
+                </button>
+            </div>
         </nav>
 
     </div><!-- /app-shell -->
@@ -985,6 +996,65 @@
         </div>
     </div>
 
+    </div>
+
+    <!-- ── RESULTS CHOICE SCREEN ──────────────────────────── -->
+    <div id="results-choice-overlay" role="dialog" aria-modal="true" aria-label="Choose what to explore">
+        <div class="results-choice-sheet">
+            <div class="results-choice-handle"></div>
+            <div class="results-choice-top">
+                <div class="results-choice-avatar" id="rc-name-initial">✦</div>
+                <div>
+                    <div class="results-choice-greeting">Results ready for <span id="rc-name">you</span></div>
+                    <div class="results-choice-py">Personal Year <span id="rc-pynum">—</span></div>
+                </div>
+            </div>
+            <div class="results-choice-label">What would you like to explore?</div>
+            <div class="results-choice-grid">
+                <button class="rc-option" onclick="openResultSection('yearly')">
+                    <span class="rc-option-icon">🌀</span>
+                    <div class="rc-option-text">
+                        <div class="rc-option-title">Yearly Cycle</div>
+                        <div class="rc-option-desc">Your Personal Year meaning</div>
+                    </div>
+                    <span class="rc-option-arrow">›</span>
+                </button>
+                <button class="rc-option" onclick="openResultSection('monthly')">
+                    <span class="rc-option-icon">🗓</span>
+                    <div class="rc-option-text">
+                        <div class="rc-option-title">Monthly Guidance</div>
+                        <div class="rc-option-desc">Month-by-month breakdown</div>
+                    </div>
+                    <span class="rc-option-arrow">›</span>
+                </button>
+                <button class="rc-option" onclick="openResultSection('yearess')">
+                    <span class="rc-option-icon">✦</span>
+                    <div class="rc-option-text">
+                        <div class="rc-option-title">Year Essence</div>
+                        <div class="rc-option-desc">Deeper vibrational theme</div>
+                    </div>
+                    <span class="rc-option-arrow">›</span>
+                </button>
+                <button class="rc-option" onclick="openResultSection('mind')">
+                    <span class="rc-option-icon">🧠</span>
+                    <div class="rc-option-text">
+                        <div class="rc-option-title">Mind's Strategy</div>
+                        <div class="rc-option-desc">Your hidden mental mode</div>
+                    </div>
+                    <span class="rc-option-arrow">›</span>
+                </button>
+                <button class="rc-option" onclick="openResultSection('firstname')">
+                    <span class="rc-option-icon">🔤</span>
+                    <div class="rc-option-text">
+                        <div class="rc-option-title">First Name Insight</div>
+                        <div class="rc-option-desc">What your name reveals</div>
+                    </div>
+                    <span class="rc-option-arrow">›</span>
+                </button>
+            </div>
+            <button class="rc-close-btn" onclick="closeResultsChoice()">View Full Results ↓</button>
+        </div>
+    </div>
     <!-- ── PROFILE DETAIL PANEL ──────────────────────────── -->
     <div id="profile-detail-panel">
         <div class="profile-detail-header">
