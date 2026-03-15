@@ -84,7 +84,7 @@
                     <p class="card-subtitle">A Road Map For The Current Year! Enter your details below to begin.</p>
                 </div>
 
-                <form id="py-form" novalidate autocomplete="off">
+                <form id="py-form" novalidate autocomplete="off" onsubmit="return false">
 
                     <!-- Name Row -->
                     <div class="form-row form-row--three">
@@ -135,7 +135,7 @@
                         </div>
                     </div>
 
-                    <button type="submit" id="submit-btn" class="btn-primary">
+                    <button type="button" id="submit-btn" class="btn-primary" onclick="App.handleFormSubmit()">
                         <span class="btn-text">Reveal My Personal Year</span>
                         <span class="btn-icon" aria-hidden="true">✦</span>
                     </button>
@@ -927,7 +927,7 @@
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- duplicate supabase removed - loaded once in <head> -->
     <!-- ── ADD PERSON MODAL ──────────────────────────────── -->
     <div id="add-person-overlay" role="dialog" aria-modal="true" aria-label="Add a person">
         <div class="add-person-sheet">
