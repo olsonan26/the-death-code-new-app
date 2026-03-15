@@ -15,6 +15,11 @@ CREATE TABLE IF NOT EXISTS user_settings (
 
 ALTER TABLE user_settings ENABLE ROW LEVEL SECURITY;
 
+-- Drop policies if they exist so the script can be run multiple times safely
+DROP POLICY IF EXISTS "Select own settings" ON user_settings;
+DROP POLICY IF EXISTS "Insert own settings" ON user_settings;
+DROP POLICY IF EXISTS "Update own settings" ON user_settings;
+
 -- Users can only access their own row
 CREATE POLICY "Select own settings"
   ON user_settings FOR SELECT
@@ -44,6 +49,8 @@ CREATE TABLE IF NOT EXISTS saved_profiles (
 );
 
 ALTER TABLE saved_profiles ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "All access own profiles" ON saved_profiles;
 
 -- Users can only manage their own saved profiles
 CREATE POLICY "All access own profiles"
