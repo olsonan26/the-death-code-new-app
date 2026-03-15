@@ -17,6 +17,7 @@
 
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="auth-system.css" />
+    <link rel="stylesheet" href="app-layout.css" />
     <!-- Supabase JS CDN -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 </head>
@@ -30,105 +31,44 @@
         <div class="orb orb-3"></div>
     </div>
 
-    <!-- ── Constellation SVG Thread ───────────────────────── -->
-    <svg class="constellation-bg" aria-hidden="true" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
-        <line class="thread thread-1" x1="60" y1="180" x2="400" y2="320" />
-        <line class="thread thread-2" x1="400" y1="320" x2="780" y2="210" />
-        <line class="thread thread-3" x1="780" y1="210" x2="1100" y2="400" />
-        <line class="thread thread-4" x1="1100" y1="400" x2="1380" y2="260" />
-        <circle class="star" cx="60" cy="180" r="2" />
-        <circle class="star" cx="400" cy="320" r="2" />
-        <circle class="star" cx="780" cy="210" r="2.5" />
-        <circle class="star" cx="1100" cy="400" r="2" />
-        <circle class="star" cx="1380" cy="260" r="2" />
-    </svg>
+    <!-- ════════════════════════════════════════════════════ -->
+    <!-- AUTH SPLASH — First screen new users see           -->
+    <!-- ════════════════════════════════════════════════════ -->
+    <div id="auth-splash">
+        <div class="splash-orb splash-orb-1"></div>
+        <div class="splash-orb splash-orb-2"></div>
+        <div class="splash-logo-ring">
+            <span class="splash-logo-icon">✦</span>
+        </div>
+        <div class="splash-brand">Vibrational Identity</div>
+        <div class="splash-tagline">Discover the hidden numerical blueprint shaping your year, your relationships, and your destiny.</div>
+        <div class="splash-cta-group">
+            <button class="splash-btn-primary" onclick="splashCreateAccount()">Create Your Free Account</button>
+            <button class="splash-btn-secondary" onclick="splashSignIn()">Sign In to My Account</button>
+            <button class="splash-guest-link" onclick="splashGuestMode()">Continue as Guest →</button>
+        </div>
+    </div>
 
-    <!-- ── Sidebar Toggle ─────────────────────────────────── -->
-    <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" aria-label="Open menu">
-        <span class="hamburger-line"></span>
-        <span class="hamburger-line"></span>
-        <span class="hamburger-line"></span>
-    </button>
+    <!-- ════════════════════════════════════════════════════ -->
+    <!-- APP SHELL — Shown after auth                       -->
+    <!-- ════════════════════════════════════════════════════ -->
+    <div id="app-shell">
 
-    <!-- ── Sidebar Backdrop ───────────────────────────────── -->
-    <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+        <!-- ── HOME TAB PANEL ─────────────────────────── -->
+        <div class="tab-panel active" id="home-panel">
 
-    <!-- ── Sidebar Panel ──────────────────────────────────── -->
-    <aside class="sidebar-panel" id="sidebar-panel" aria-label="Navigation sidebar">
-
-        <!-- Logged-in user header -->
-        <div id="sidebar-user-section" style="display:none">
-            <div class="sidebar-user-header">
-                <div class="sidebar-avatar" id="sidebar-avatar">?</div>
-                <div class="sidebar-user-info">
-                    <div class="sidebar-user-name" id="sidebar-display-name"></div>
-                    <div class="sidebar-user-email" id="sidebar-display-email"></div>
+            <!-- Home header strip -->
+            <div class="home-header">
+                <div>
+                    <div class="home-greeting">Welcome back,</div>
+                    <div class="home-user-name" id="home-greeting-name">Guest</div>
                 </div>
-                <button class="sidebar-logout-btn" onclick="signOut()">Logout</button>
+                <button class="home-avatar-btn" id="home-avatar-btn" onclick="openAccountSheet()">?</button>
             </div>
-        </div>
 
-        <!-- Guest header -->
-        <div id="sidebar-guest-section">
-            <div class="sidebar-guest-header">
-                <p>Sign in to save profiles and unlock full access.</p>
-                <button class="sidebar-login-btn" onclick="showAuthModal('login'); closeSidebar();">Sign In / Create Account</button>
-            </div>
-        </div>
 
-        <!-- My Dashboard section -->
-        <div class="sidebar-section" id="sidebar-home-section">
-            <div class="sidebar-section-header" onclick="toggleSidebarSection('sidebar-home-section')">
-                🏠 My Dashboard
-                <span class="sidebar-section-chevron">▾</span>
-            </div>
-            <div class="sidebar-section-body">
-                <div class="sidebar-dashboard-card">
-                    <div class="sidebar-py-display">
-                        <div class="sidebar-py-number" id="sidebar-py-num">—</div>
-                        <div class="sidebar-py-info">
-                            <div class="sidebar-py-name" id="sidebar-py-name">Your Profile</div>
-                            <div class="sidebar-py-label">Personal Year 2026</div>
-                        </div>
-                    </div>
-                    <button class="sidebar-view-btn" onclick="closeSidebar()">View My Results ↓</button>
-                </div>
-            </div>
-        </div>
-
-        <!-- More Charts section -->
-        <div class="sidebar-section" id="sidebar-charts-section">
-            <div class="sidebar-section-header" onclick="toggleSidebarSection('sidebar-charts-section')">
-                📊 More Charts
-                <span class="sidebar-section-chevron">▾</span>
-            </div>
-            <div class="sidebar-section-body">
-                <div id="sidebar-profiles-list">
-                    <div class="sidebar-empty-state"><span class="empty-icon">📂</span>No saved profiles yet.</div>
-                </div>
-            </div>
-        </div>
-
-    </aside>
-
-    <!-- ── Header ─────────────────────────────────────────── -->
-    <header class="site-header" id="site-header">
-        <div class="header-inner" style="padding-left: 60px;">
-            <span class="logo-mark" aria-label="Personal Year Cycle">✦ PY Cycle</span>
-            <p class="header-tagline">Lettrology · Clarity · Direction</p>
-        </div>
-        <nav class="site-nav" aria-label="Site Navigation">
-            <a href="index.html" class="nav-tab nav-tab--active" aria-current="page">✦ Personal Year</a>
-            <a href="case-studies.html" class="nav-tab">📖 Case Studies</a>
-            <a href="forensic.html" class="nav-tab">💀 Forensic Chart</a>
-        </nav>
-        <div id="header-auth-area">
-            <button class="header-auth-btn" onclick="showAuthModal('login')">Sign In / Register</button>
-        </div>
-    </header>
-
-    <!-- ── Main App ───────────────────────────────────────── -->
-    <main class="app-main" id="app-main">
+        <!-- Existing content lives here inside home panel -->
+        <main class="app-main" id="app-main">
 
         <!-- Hero Text -->
         <section class="hero-text" id="hero-section" aria-labelledby="hero-headline">
@@ -478,11 +418,66 @@
 
             </div><!-- /card-results -->
 
-    </main><!-- /app-main -->
+        </main><!-- /app-main -->
 
-    <footer class="site-footer">
-        <p>© <span id="footer-year"></span> Personal Year Cycle · Yearly Insight</p>
-    </footer>
+        </div><!-- /home-panel -->
+
+        <!-- ── PROFILES TAB PANEL ─────────────────────────── -->
+        <div class="tab-panel" id="profiles-panel">
+            <div id="profiles-panel-content"></div>
+        </div>
+
+        <!-- ── FORENSICS TAB PANEL ────────────────────────── -->
+        <div class="tab-panel" id="forensics-panel">
+            <div class="forensics-header">
+                <div class="forensics-title">💀 Forensics</div>
+                <div class="forensics-sub">Forensic numerology chart tools</div>
+            </div>
+            <div class="forensics-warning">
+                <span class="forensics-warning-icon">⚠️</span>
+                <div class="forensics-warning-text">These tools are intended for advanced analysis only. Charts in this section explore numerological patterns related to significant life events.</div>
+            </div>
+            <div class="forensics-section-label">Chart Tools</div>
+            <div class="forensics-cards">
+                <a href="case-studies.html" class="forensics-card">
+                    <div class="forensics-card-icon chart">📊</div>
+                    <div class="forensics-card-text">
+                        <div class="forensics-card-title">Personal Charts</div>
+                        <div class="forensics-card-desc">Generate and analyze standard numerological charts including ESS, PME, and cycle patterns.</div>
+                    </div>
+                    <div class="forensics-card-arrow">›</div>
+                </a>
+                <a href="forensic.html" class="forensics-card">
+                    <div class="forensics-card-icon death">💀</div>
+                    <div class="forensics-card-text">
+                        <div class="forensics-card-title">Forensic Death Charts</div>
+                        <div class="forensics-card-desc">Advanced pattern detection for identifying numerological signatures around significant dates.</div>
+                    </div>
+                    <div class="forensics-card-arrow">›</div>
+                </a>
+            </div>
+        </div>
+
+        <!-- ── BOTTOM NAVIGATION ──────────────────────────── -->
+        <nav id="bottom-nav" aria-label="Main navigation">
+            <button class="nav-tab-btn active" id="nav-home" onclick="switchTab('home')">
+                <span class="tab-icon">🏠</span>
+                <span class="tab-label">Home</span>
+            </button>
+            <button id="add-person-nav-btn" onclick="openAddPersonModal()" aria-label="Add person">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+            <button class="nav-tab-btn" id="nav-profiles" onclick="switchTab('profiles')">
+                <span class="tab-icon">👥</span>
+                <span class="tab-label">Profiles</span>
+            </button>
+            <button class="nav-tab-btn" id="nav-forensics" onclick="switchTab('forensics')">
+                <span class="tab-icon">💀</span>
+                <span class="tab-label">Forensics</span>
+            </button>
+        </nav>
+
+    </div><!-- /app-shell -->
 
     <script src="script.js"></script>
     <script src="love-match-data.js"></script>
@@ -933,7 +928,85 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- ── ADD PERSON MODAL ──────────────────────────────── -->
+    <div id="add-person-overlay" role="dialog" aria-modal="true" aria-label="Add a person">
+        <div class="add-person-sheet">
+            <div class="add-person-handle"></div>
+            <button class="add-person-close" onclick="closeAddPersonModal()" aria-label="Close">
+                <svg width="14" height="14" viewBox="0 0 20 20" fill="none"><path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </button>
+            <div class="add-person-title">Add a Person</div>
+            <div class="add-person-sub">Enter their details to save their numerological profile and access their insights anytime.</div>
+            <div class="add-person-name-row">
+                <div class="add-person-field flex-2">
+                    <label class="add-person-label" for="ap-first-name">First Name *</label>
+                    <input class="add-person-input" id="ap-first-name" type="text" placeholder="e.g. Sarah" maxlength="40" autocomplete="off" />
+                </div>
+                <div class="add-person-field">
+                    <label class="add-person-label" for="ap-middle-name">Middle</label>
+                    <input class="add-person-input" id="ap-middle-name" type="text" placeholder="(optional)" maxlength="40" autocomplete="off" />
+                </div>
+            </div>
+            <div class="add-person-name-row">
+                <div class="add-person-field flex-2">
+                    <label class="add-person-label" for="ap-last-name">Last Name</label>
+                    <input class="add-person-input" id="ap-last-name" type="text" placeholder="e.g. Johnson" maxlength="40" autocomplete="off" />
+                </div>
+                <div class="add-person-field flex-2">
+                    <label class="add-person-label" for="ap-dob">Date of Birth *</label>
+                    <input class="add-person-input" id="ap-dob" type="date" />
+                </div>
+            </div>
+            <div class="add-person-error" id="add-person-error"></div>
+            <button class="add-person-submit" id="ap-submit-btn" onclick="submitAddPerson()">Add to My Profiles ✦</button>
+        </div>
+    </div>
+
+    <!-- ── ACCOUNT SHEET (tap avatar) ────────────────────── -->
+    <div id="account-sheet-overlay">
+        <div class="account-sheet">
+            <div class="account-sheet-handle"></div>
+            <div class="account-sheet-top">
+                <div class="account-sheet-avatar" id="as-avatar">?</div>
+                <div>
+                    <div class="account-sheet-name" id="as-name"></div>
+                    <div class="account-sheet-email" id="as-email"></div>
+                    <div class="account-sheet-unlocked" id="as-unlocked-badge" style="display:none">🔓 Full Access</div>
+                </div>
+            </div>
+            <div class="account-sheet-actions">
+                <button class="account-sheet-action-btn unlock-btn" onclick="closeAccountSheet(); showUnlockModal();">
+                    🔑 Enter Unlock Code
+                </button>
+                <button class="account-sheet-action-btn logout-btn" onclick="signOutAndShowSplash()">
+                    ↩ Sign Out
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── PROFILE DETAIL PANEL ──────────────────────────── -->
+    <div id="profile-detail-panel">
+        <div class="profile-detail-header">
+            <button class="profile-detail-back" onclick="closeProfileDetail()" aria-label="Back">‹</button>
+            <div class="profile-detail-title">
+                <div class="profile-detail-name" id="pd-name"></div>
+                <div class="profile-detail-dob" id="pd-dob"></div>
+            </div>
+        </div>
+        <div class="profile-detail-hero">
+            <div class="profile-detail-avatar-lg" id="pd-avatar">?</div>
+            <div class="profile-detail-stats">
+                <div class="profile-detail-py-label">Personal Year</div>
+                <div class="profile-detail-py-num" id="pd-py-num">—</div>
+            </div>
+        </div>
+        <div class="section-tabs" id="pd-section-tabs"></div>
+        <div class="section-content-area" id="pd-section-content"></div>
+    </div>
+
     <script src="auth-system.js"></script>
+    <script src="app-shell.js"></script>
 
 </body>
 
