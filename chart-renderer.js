@@ -15,35 +15,59 @@ const MONTH_LONG = ['January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December'];
 
 /* ─────────────────────────────────────────────────────────
-   Tooltip singleton
+   Tooltip / Name Description Modal singleton
    ───────────────────────────────────────────────────────── */
 let _tip = null;
+let _nameModal = null;
+
 function ensureTip() {
   if (_tip) return _tip;
   _tip = document.createElement('div');
   _tip.id = 'cr-hover-tip';
   _tip.style.cssText = `
-    position:fixed;z-index:9999;display:none;padding:12px;border-radius:8px;
-    background:rgba(0,0,0,.92);color:#fff;font-family:monospace;font-size:12px;
-    line-height:1.4;box-shadow:0 8px 30px rgba(0,0,0,.6);pointer-events:none;
-    border: 1px solid rgba(135,22,217,0.3);`;
+    position:fixed;z-index:9999;display:none;padding:5px 10px;border-radius:8px;
+    background:rgba(0,0,0,.88);color:#fff;font-family:monospace;font-size:11px;
+    line-height:1.3;box-shadow:0 8px 20px rgba(0,0,0,.3);pointer-events:none;
+    white-space:nowrap;`;
   document.body.appendChild(_tip);
   return _tip;
 }
 
+function ensureNameModal() {
+  if (_nameModal) return _nameModal;
+  _nameModal = document.createElement('div');
+  _nameModal.id = 'cr-name-modal';
+  _nameModal.style.cssText = `
+    position:fixed;z-index:10000;display:none;top:0;left:0;width:100vw;height:100vh;
+    background:rgba(0,0,0,0.8);
+    align-items:center; justify-content:center;
+    backdrop-filter: blur(4px);
+  `;
+  document.body.appendChild(_nameModal);
+
+  // Close modal when clicking outside the inner content
+  _nameModal.addEventListener('click', (e) => {
+    if (e.target === _nameModal) {
+      _nameModal.style.display = 'none';
+    }
+  });
+
+  return _nameModal;
+}
+
 function attachTooltips(container) {
   const tip = ensureTip();
-  let vis = false;
+  let visTip = false;
 
-  const show = (html, e) => {
-    tip.innerHTML = html;
+  const showTip = (text, e) => {
+    tip.textContent = text;
     tip.style.display = 'block';
-    vis = true;
-    move(e);
+    visTip = true;
+    moveTip(e);
   };
-  const hide = () => { tip.style.display = 'none'; vis = false; };
-  const move = (e) => {
-    if (!vis) return;
+  const hideTip = () => { tip.style.display = 'none'; visTip = false; };
+  const moveTip = (e) => {
+    if (!visTip) return;
     const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight;
     const vw = document.documentElement.clientWidth;
     const vh = document.documentElement.clientHeight;
@@ -56,37 +80,40 @@ function attachTooltips(container) {
 
   container.addEventListener('mouseover', e => {
     const td = e.target.closest('td[data-c]');
-    if (td && td.dataset.c) {
-      tip.style.whiteSpace = 'nowrap';
-      tip.style.maxWidth = 'auto';
-      show('Trail: ' + td.dataset.c, e);
-      return;
+    if (td && td.dataset.c) showTip('Trail: ' + td.dataset.c, e);
+  });
+  
+  container.addEventListener('mousemove', moveTip);
+  
+  container.addEventListener('mouseout', e => {
+    if (e.target.closest('td[data-c]')) {
+      hideTip();
     }
+  });
 
+  // Click handler for name descriptions
+  container.addEventListener('click', e => {
     const descEl = e.target.closest('[data-name-desc-type]');
     if (descEl) {
       const type = descEl.dataset.nameDescType;
       const val = descEl.dataset.nameDescVal;
       if (window.NameDescriptions && window.NameDescriptions[type] && window.NameDescriptions[type][val]) {
-        tip.style.whiteSpace = 'normal';
-        tip.style.maxWidth = '400px';
-        const title = type === 'firstName' ? `First Name (Number ${val})` : `Full Name Blueprint (Number ${val})`;
-        const theHtml = `
-          <div style="font-weight:bold; margin-bottom:8px; border-bottom:1px solid rgba(135,22,217,0.5); padding-bottom:6px; color:#c084fc; font-family:'Outfit', sans-serif;">${title}</div>
-          <div style="opacity:0.9; max-height:400px; overflow-y:auto; padding-right:4px; font-family:'Inter', sans-serif; font-size:11px;">
-            ${window.NameDescriptions[type][val]}
+        const modal = ensureNameModal();
+        const title = type === 'firstName' ? `First Name Insight (Number ${val})` : `Full Name Blueprint (Number ${val})`;
+        
+        modal.innerHTML = `
+          <div style="background:#111; border:1px solid rgba(135,22,217,0.4); border-radius:12px; padding:24px; max-width:600px; width:90%; max-height:85vh; display:flex; flex-direction:column; box-shadow: 0 20px 40px rgba(0,0,0,0.5);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:16px;">
+              <h3 style="margin:0; font-family:'Outfit', sans-serif; color:#c084fc; font-size:1.4rem;">${title}</h3>
+              <button onclick="document.getElementById('cr-name-modal').style.display='none'" style="background:none; border:none; color:rgba(255,255,255,0.6); font-size:1.5rem; cursor:pointer; padding:0; line-height:1;">&times;</button>
+            </div>
+            <div style="overflow-y:auto; padding-right:12px; font-family:'Inter', sans-serif; font-size:15px; color:#e0e0e0; line-height:1.6;" class="cr-custom-scrollbar">
+              ${window.NameDescriptions[type][val]}
+            </div>
           </div>
         `;
-        show(theHtml, e);
+        modal.style.display = 'flex';
       }
-    }
-  });
-  
-  container.addEventListener('mousemove', move);
-  
-  container.addEventListener('mouseout', e => {
-    if (e.target.closest('td[data-c]') || e.target.closest('[data-name-desc-type]')) {
-      hide();
     }
   });
 }
@@ -134,7 +161,7 @@ function renderHeader(hd) {
     if (idx === 0 && w.totalTrail) {
       const parts = String(w.totalTrail).split('/');
       const finalDig = parts[parts.length - 1];
-      extra = ` data-name-desc-type="firstName" data-name-desc-val="${finalDig}" style="cursor:help; border-bottom:1px dotted rgba(255,255,255,0.4);" `;
+      extra = ` data-name-desc-type="firstName" data-name-desc-val="${finalDig}" style="cursor:pointer; border-bottom:1px dotted rgba(255,255,255,0.4);" title="Click to read description" `;
     }
     return `<span class="hn-chunk"${extra} style="width:${w.charCount * 14}px">${w.totalTrail}</span>`;
   }).join('');
@@ -152,7 +179,7 @@ function renderHeader(hd) {
   // Add tooltip to overall total reduction
   const overParts = String(hd.overallTotalReduction).split('/');
   const overFinal = overParts[overParts.length - 1];
-  const numRowTotal = `<span class="cr-row-total" data-name-desc-type="fullName" data-name-desc-val="${overFinal}" style="cursor:help; border-bottom:1px dotted rgba(255,255,255,0.4);">= ${hd.overallTotalReduction}</span>`;
+  const numRowTotal = `<span class="cr-row-total" data-name-desc-type="fullName" data-name-desc-val="${overFinal}" style="cursor:pointer; border-bottom:1px dotted rgba(255,255,255,0.4);" title="Click to read description">= ${hd.overallTotalReduction}</span>`;
 
   return `
   <div class="cr-header">

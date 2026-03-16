@@ -87,11 +87,18 @@ function hookResultsChoiceScreen() {
 }
 
 const RESULT_SECTIONS = [
-  { id: 'yearly',   icon: '🌀', label: 'Yearly Cycle',       desc: 'Your Personal Year number & what it means' },
-  { id: 'monthly',  icon: '🗓', label: 'Monthly Guidance',    desc: 'Month-by-month breakdown for the year' },
-  { id: 'yearess',  icon: '✦',  label: 'Year Essence',        desc: 'Your deeper Ess vibration this year' },
-  { id: 'mind',     icon: '🧠', label: "Mind's Strategy",     desc: 'Your hidden mental default mode' },
-  { id: 'firstname',icon: '🔤', label: 'First Name Insight',  desc: 'What your first name reveals about you' },
+  { id: 'yearly',    icon: '🌀', label: 'Yearly Cycle Description',  desc: 'Your Personal Year number & what it means' },
+  { id: 'monthly',   icon: '🗓',  label: 'Monthly Guidance',           desc: 'Month-by-month breakdown for the year' },
+  { id: 'yearess',   icon: '✦',   label: 'Year Essence',               desc: 'Your deeper Ess vibration this year' },
+  { id: 'mind',      icon: '🧠', label: "Mind's Hidden Strategy",     desc: 'Your hidden mental default mode' },
+  { id: 'firstname', icon: '🔍', label: 'Insight on Someone',         desc: 'Discover what a first name reveals' },
+  { id: 'lovematch', icon: '💑', label: 'Love / Compatibility Match',  desc: 'Vibrational match between two people' },
+  { id: 'weakness',  icon: '🧔', label: 'My Weakness',                 desc: 'Hidden vulnerabilities & how to flip them' },
+  { id: 'stress',    icon: '🧘', label: 'Balance in Times of Stress',  desc: 'Personalised stress-relief tools' },
+  { id: 'danger',    icon: '⚠️',  label: 'My Danger Windows',          desc: 'Periods to approach with extra caution' },
+  { id: 'child',     icon: '👶', label: 'Helping My Child',            desc: 'Your child’s unique vibrational blueprint' },
+  { id: 'spouse',    icon: '💍', label: 'About My Spouse & I',         desc: 'Deep partner compatibility report' },
+  { id: 'purpose',   icon: '🌟', label: 'Who Am I / My Purpose?',     desc: 'Your full numerological soul calling' },
 ];
 
 function showResultsChoiceScreen() {
@@ -100,8 +107,24 @@ function showResultsChoiceScreen() {
   const fn = document.getElementById('firstName')?.value?.trim() || 'You';
   const pyNum = document.getElementById('py-number')?.textContent || '?';
 
-  document.getElementById('rc-name').textContent  = fn;
-  document.getElementById('rc-pynum').textContent = pyNum;
+  const nameEl  = document.getElementById('rc-name');
+  const pynumEl = document.getElementById('rc-pynum');
+  if (nameEl)  nameEl.textContent  = fn;
+  if (pynumEl) pynumEl.textContent = pyNum;
+
+  // Build grid dynamically every time so it’s always up-to-date
+  const grid = document.getElementById('results-choice-grid');
+  if (grid) {
+    grid.innerHTML = RESULT_SECTIONS.map(s => `
+      <button class="rc-option" onclick="openResultSection('${s.id}')">
+        <span class="rc-option-icon">${s.icon}</span>
+        <div class="rc-option-text">
+          <div class="rc-option-title">${s.label}</div>
+          <div class="rc-option-desc">${s.desc}</div>
+        </div>
+        <span class="rc-option-arrow">›</span>
+      </button>`).join('');
+  }
 
   overlay.classList.add('visible');
 }
@@ -115,15 +138,12 @@ function openResultSection(sectionId) {
 
   switch(sectionId) {
     case 'yearly':
-      // Show the full typewriter description card (already rendered by App.showResults)
-      // Just scroll to it
       setTimeout(() => {
         document.getElementById('card-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 100);
       break;
 
     case 'monthly':
-      // Scroll to monthly accordion; if paywall show unlock modal
       setTimeout(() => {
         if (!isUnlocked()) { showUnlockModal(); return; }
         document.getElementById('monthly-accordion')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -139,12 +159,22 @@ function openResultSection(sectionId) {
       break;
 
     case 'firstname':
-      // Show first name insight modal if it exists
       setTimeout(() => {
         if (typeof openFirstNameModal === 'function') openFirstNameModal();
         else if (typeof openFNModal === 'function') openFNModal();
       }, 100);
       break;
+
+    case 'lovematch':
+      setTimeout(() => { if (typeof openLoveMatchModal === 'function') openLoveMatchModal(); }, 100);
+      break;
+
+    case 'weakness':  setTimeout(() => handleServiceInquiry('My Weakness'), 100); break;
+    case 'stress':    setTimeout(() => handleServiceInquiry('How To Balance My Self In Times Of Stress'), 100); break;
+    case 'danger':    setTimeout(() => handleServiceInquiry('Where Are My Danger Windows'), 100); break;
+    case 'child':     setTimeout(() => handleServiceInquiry('Helping My Child'), 100); break;
+    case 'spouse':    setTimeout(() => handleServiceInquiry('About My Spouse and I'), 100); break;
+    case 'purpose':   setTimeout(() => handleServiceInquiry("Who Am I / What's My Purpose?"), 100); break;
   }
 }
 
@@ -235,7 +265,7 @@ function refreshHomeDashboard() {
    ADD PERSON MODAL — Fixed stuck "Adding..." bug
 ───────────────────────────────────────────────────────────── */
 function openAddPersonModal() {
-  if (!currentUser) { showAuthModal('login'); return; }
+  // Allow anyone to open it; if guest, login wall shows on submit
   const overlay = document.getElementById('add-person-overlay');
   if (overlay) overlay.classList.add('visible');
   setTimeout(() => document.getElementById('ap-first-name')?.focus(), 150);
@@ -356,26 +386,30 @@ async function saveCurrentProfile() {
   if (btn) { btn.disabled = true; btn.innerHTML = '⏳ Saving…'; }
 
   try {
+    console.log('[saveCurrentProfile] Saving:', { fn, ln, dob, pyNum, userId: currentUser?.id });
     const { data, error } = await sb.from('saved_profiles').insert({
       user_id:      currentUser.id,
       profile_name: profileName,
       first_name:   fn,
-      middle_name:  mn,
-      last_name:    ln,
+      middle_name:  mn || '',
+      last_name:    ln || '',
       dob,
       profile_data: { py_number: pyNum }
     }).select().single();
 
-    if (error) throw error;
-
+    if (error) {
+      console.error('[saveCurrentProfile] Supabase error:', error);
+      throw error;
+    }
+    console.log('[saveCurrentProfile] Success:', data);
     if (!savedProfiles) window.savedProfiles = [];
     savedProfiles.unshift(data);
     showToast(`✦ ${profileName} saved to Profiles!`);
     if (btn) { btn.classList.add('saved'); btn.innerHTML = '✅ Saved to Profiles'; btn.disabled = false; }
   } catch(e) {
-    console.error('saveCurrentProfile:', e);
-    showToast('Could not save profile', 'error');
-    if (btn) { btn.disabled = false; btn.innerHTML = '💾 Save to More Charts'; }
+    console.error('[saveCurrentProfile] catch:', e);
+    showToast(`Could not save: ${e.message || 'unknown error'}`, 'error');
+    if (btn) { btn.disabled = false; btn.innerHTML = '💾 Save to Profiles'; }
   }
 }
 
