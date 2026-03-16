@@ -59,17 +59,29 @@
         <!-- ── HOME TAB PANEL ─────────────────────────── -->
         <div class="tab-panel active" id="home-panel">
 
-            <!-- Home header strip -->
-            <div class="home-header">
-                <div>
-                    <div class="home-greeting">Welcome back,</div>
-                    <div class="home-user-name" id="home-greeting-name">Guest</div>
+            <!-- Social Profile Header -->
+            <div class="profile-hero-header">
+                <div class="profile-hero-bg" aria-hidden="true"></div>
+                <div class="profile-hero-content">
+                    <div class="profile-hero-avatar" id="home-avatar-btn" onclick="openAccountSheet()">
+                        <span id="home-avatar-initial">?</span>
+                        <div class="profile-hero-avatar-ring"></div>
+                    </div>
+                    <div class="profile-hero-info">
+                        <div class="profile-hero-name" id="home-greeting-name">Guest</div>
+                        <div class="profile-hero-sub" id="home-hero-sub">Tap to manage account</div>
+                        <div class="profile-hero-badges">
+                            <span class="profile-badge" id="profile-badge-py" style="display:none"></span>
+                            <span class="profile-badge profile-badge--secondary" id="profile-badge-unlocked" style="display:none">🔓 Full Access</span>
+                        </div>
+                    </div>
+                    <div class="profile-hero-actions">
+                        <button class="profile-hero-edit-btn" onclick="openAccountSheet()" title="Account">⚙️</button>
+                    </div>
                 </div>
-                <button class="home-avatar-btn" id="home-avatar-btn" onclick="openAccountSheet()">?</button>
             </div>
 
-
-        <!-- Existing content lives here inside home panel -->
+        <!-- Calculator lives here inside home panel -->
         <main class="app-main" id="app-main">
 
         <!-- Hero Text -->
@@ -200,16 +212,10 @@
                         <div class="typewriter-text" id="typewriter-text"></div>
                         <span class="cursor" id="tw-cursor" aria-hidden="true">|</span>
                     </div>
+                    </div>
                 </div>
 
-                <div style="text-align: center; margin: 30px 0 10px;">
-                    <button class="auth-submit-btn" style="background: linear-gradient(135deg, #a855f7, #6ee7b7); color: #000; box-shadow: 0 4px 15px rgba(168,85,247,0.4);" onclick="showResultsChoiceScreen()">
-                        ✨ Open Insights Menu
-                    </button>
-                </div>
-                </div>
-
-                <!-- ── Monthly Breakdown Accordion ───────── -->
+                <!-- Monthly Breakdown Accordion -->
                 <div class="monthly-accordion hidden" id="monthly-accordion" aria-label="Monthly Guidance">
                     <div class="monthly-accordion__header">
                         <span class="monthly-accordion__icon" aria-hidden="true">🗓</span>
@@ -219,204 +225,10 @@
                     <div class="monthly-accordion__list" id="monthly-list" role="list"></div>
                 </div>
 
-                <!-- ── STATE 4: Sales Section ──────────────── -->
-                <div class="sales-section hidden" id="sales-section" aria-label="Full Profile Offer">
-                    <div class="sales-divider" aria-hidden="true"></div>
-
-                    <div class="sales-content">
-                        <h2 class="sales-headline">Hold on a second…</h2>
-                        <p class="sales-copy">
-                            What you just read? That's the <strong>tip of the iceberg.</strong>
-                        </p>
-                        <p class="sales-copy">
-                            Your Personal Year number reveals the <em>season</em> you're in — but without your
-                            <strong>Core
-                                Challenges, Hidden Talents, and full Vibrational Identity</strong>, you're navigating
-                            2026
-                            half-blind.
-                        </p>
-                        <p class="sales-copy">
-                            Most people spend years trying to decode why they keep hitting the same walls, attracting
-                            the
-                            same patterns, and feeling misaligned with their own life. Flying blind without the full
-                            profile
-                            is exactly why.
-                        </p>
-                        <p class="sales-copy">
-                            Your <strong>Complete Full Profile Report</strong> maps it all — every layer of your
-                            numerological blueprint — so you can stop guessing and start moving with clarity.
-                        </p>
-
-                        <!-- Product Card -->
-                        <div class="product-card">
-                            <div class="product-card-noise" aria-hidden="true"></div>
-
-                            <div class="product-img-wrap">
-                                <img src="https://placehold.co/320x200/1a0a2e/8716d9?text=Full+Profile+Report&font=inter"
-                                    alt="Complete Full Profile Numerology Report — physical and digital booklet showing your core numbers, life path, challenges and hidden talents"
-                                    class="product-img" width="320" height="200" loading="lazy" />
-                            </div>
-
-                            <div class="product-details">
-                                <h3 class="product-name">Complete Full Profile Report</h3>
-                                <p class="product-desc">Your Core Challenges · Hidden Talents · Life Path · Vibrational
-                                    Identity · Personal Year + Month breakdowns for all 12 months</p>
-
-                                <div class="price-row">
-                                    <span class="price-now">$26.00</span>
-                                    <span class="price-was" aria-label="Was $97.00"><s>$97.00</s></span>
-                                    <span class="price-badge">73% OFF</span>
-                                </div>
-
-                                <!-- Square Pay Button -->
-                                <!-- // Ill PASTE SQUARE PAYMENT LINK HERE LATER -->
-                                <button id="pay-btn" class="btn-pay"
-                                    aria-label="Pay now $26 — Complete Full Profile Report" onclick="handlePayment()">
-                                    <span>Pay Now — $26</span>
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"
-                                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                        stroke-linejoin="round" aria-hidden="true">
-                                        <path d="M5 12h14M12 5l7 7-7 7" />
-                                    </svg>
-                                </button>
-
-                                <p class="secure-note">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
-                                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                        stroke-linejoin="round" aria-hidden="true">
-                                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                                    </svg>
-                                    Secure checkout hosted by Square
-                                </p>
-                            </div>
-                        </div><!-- /product-card -->
-
-                        <!-- QR Code -->
-                        <div class="qr-wrap">
-                            <div class="qr-inner">
-                                <img id="qr-img" src=""
-                                    alt="QR code to pay on mobile — scan to access the secure Square checkout for your Full Profile Report"
-                                    class="qr-img" width="140" height="140" />
-                            </div>
-                            <p class="qr-caption">Scan to pay on mobile</p>
-                        </div>
-
-                    </div><!-- /sales-content -->
-                </div><!-- /sales-section -->
-
-                <!-- ── Additional Services Section ───────── -->
-                <div class="services-section hidden" id="services-section" aria-label="Other Services">
-                    <div class="services-divider" aria-hidden="true"></div>
-                    <div class="services-header">
-                        <span class="services-icon" aria-hidden="true">✨</span>
-                        <h2 class="services-title">More Ways I Can Help You</h2>
-                        <p class="services-sub">Each report is a personalised deep-dive crafted specifically for your
-                            unique numbers.</p>
-                    </div>
-                    <div class="services-grid">
-
-                        <div class="service-card">
-                            <div class="service-card__icon">🔍</div>
-                            <h3 class="service-card__title">Want to Know About Someone?</h3>
-                            <p class="service-card__desc">Gain deep insight into someone in your life — their
-                                personality, motivations, and how they tick — without them saying a word.</p>
-                            <button class="service-card__btn" onclick="openFirstNameModal()"
-                                id="btn-first-name-inquiry">Enquire Now <span aria-hidden="true">→</span></button>
-                        </div>
-
-                        <div class="service-card">
-                            <div class="service-card__icon">💑</div>
-                            <h3 class="service-card__title">Are We a Good Match?</h3>
-                            <p class="service-card__desc">Discover the vibrational compatibility between you and another
-                                person — ideal for relationships, business partnerships, or friendships.</p>
-                            <button class="service-card__btn" onclick="openLoveMatchModal()"
-                                id="btn-love-match-inquiry">Enquire Now <span aria-hidden="true">→</span></button>
-                        </div>
-
-                        <div class="service-card">
-                            <div class="service-card__icon">🪞</div>
-                            <h3 class="service-card__title">My Weakness</h3>
-                            <p class="service-card__desc">Uncover the hidden vulnerabilities in your blueprint that may
-                                be holding you back — and learn how to turn them into strengths.</p>
-                            <button class="service-card__btn" onclick="handleServiceInquiry('My Weakness')">Enquire Now
-                                <span aria-hidden="true">→</span></button>
-                        </div>
-
-                        <div class="service-card">
-                            <div class="service-card__icon">🧘</div>
-                            <h3 class="service-card__title">How to Balance Myself in Times of Stress</h3>
-                            <p class="service-card__desc">Your numbers reveal your unique stress response. Learn the
-                                personalised tools and approaches that bring you back to centre.</p>
-                            <button class="service-card__btn"
-                                onclick="handleServiceInquiry('How To Balance My Self In Times Of Stress')">Enquire Now
-                                <span aria-hidden="true">→</span></button>
-                        </div>
-
-                        <div class="service-card">
-                            <div class="service-card__icon">⚠️</div>
-                            <h3 class="service-card__title">Where Are My Danger Windows?</h3>
-                            <p class="service-card__desc">Identify the specific time periods in your cycle where caution
-                                is most needed — and prepare in advance rather than react in the moment.</p>
-                            <button class="service-card__btn"
-                                onclick="handleServiceInquiry('Where Are My Danger Windows')">Enquire Now <span
-                                    aria-hidden="true">→</span></button>
-                        </div>
-
-                        <div class="service-card">
-                            <div class="service-card__icon">👶</div>
-                            <h3 class="service-card__title">Helping My Child</h3>
-                            <p class="service-card__desc">Understand your child's unique vibrational blueprint — how
-                                they learn, what drives them, and how to best support their development.</p>
-                            <button class="service-card__btn" onclick="handleServiceInquiry('Helping My Child')">Enquire
-                                Now <span aria-hidden="true">→</span></button>
-                        </div>
-
-                        <div class="service-card">
-                            <div class="service-card__icon">💍</div>
-                            <h3 class="service-card__title">About My Spouse and I</h3>
-                            <p class="service-card__desc">A detailed vibrational compatibility report for you and your
-                                partner — understanding where you align, where you clash, and how to thrive together.
-                            </p>
-                            <button class="service-card__btn"
-                                onclick="handleServiceInquiry('About My Spouse and I')">Enquire Now <span
-                                    aria-hidden="true">→</span></button>
-                        </div>
-
-                        <div class="service-card service-card--featured">
-                            <div class="service-card__icon">🌟</div>
-                            <h3 class="service-card__title">Who Am I / What's My Purpose?</h3>
-                            <p class="service-card__desc">The most profound question of all — answered through the lens
-                                of your full numerological identity, life path, and soul's deeper calling.</p>
-                            <button class="service-card__btn"
-                                onclick="handleServiceInquiry('Who Am I / What\'s My Purpose?')">Enquire Now <span
-                                    aria-hidden="true">→</span></button>
-                        </div>
-
-                        <div class="service-card service-card--featured">
-                            <div class="service-card__icon">🌀</div>
-                            <h3 class="service-card__title">My Year Ess</h3>
-                            <p class="service-card__desc">Discover your Yearly Essence — the hidden vibrational theme
-                                shaping how you feel, think, and experience the entire year ahead.</p>
-                            <button class="service-card__btn" onclick="openYearEssModal()" id="btn-year-ess">Calculate
-                                Now <span aria-hidden="true">→</span></button>
-                        </div>
-
-                        <div class="service-card service-card--featured">
-                            <div class="service-card__icon">🧠</div>
-                            <h3 class="service-card__title">Reveal My Mind's Hidden Strategy</h3>
-                            <p class="service-card__desc">Discover your Mind's Default Mode — the hidden mental reflex shaping your stress response, problem-solving, and greatest advantage.</p>
-                            <button class="service-card__btn" onclick="openMindModeModal()" id="btn-mind-mode">Calculate
-                                Now <span aria-hidden="true">→</span></button>
-                        </div>
-
-                    </div><!-- /services-grid -->
-                </div><!-- /services-section -->
-
                 <!-- Save Profile Button -->
                 <div class="restart-wrap" style="flex-direction:column; gap:10px;">
                     <button id="save-profile-btn" class="save-profile-btn" onclick="saveCurrentProfile()">
-                        💾 Save to More Charts
+                        💾 Save to Profiles
                     </button>
                     <button id="restart-btn" class="btn-ghost"
                         aria-label="Start over and calculate another Personal Year"
@@ -554,6 +366,7 @@
     </div><!-- /app-shell -->
 
     <script src="script.js"></script>
+    <script src="name-descriptions.js"></script>
     <script src="chart-engine.js"></script>
     <script src="chart-renderer.js"></script>
     <script src="love-match-data.js"></script>

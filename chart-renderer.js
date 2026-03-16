@@ -23,10 +23,10 @@ function ensureTip() {
   _tip = document.createElement('div');
   _tip.id = 'cr-hover-tip';
   _tip.style.cssText = `
-    position:fixed;z-index:9999;display:none;padding:5px 10px;border-radius:8px;
-    background:rgba(0,0,0,.88);color:#fff;font-family:monospace;font-size:11px;
-    line-height:1.3;box-shadow:0 8px 20px rgba(0,0,0,.3);pointer-events:none;
-    white-space:nowrap;`;
+    position:fixed;z-index:9999;display:none;padding:12px;border-radius:8px;
+    background:rgba(0,0,0,.92);color:#fff;font-family:monospace;font-size:12px;
+    line-height:1.4;box-shadow:0 8px 30px rgba(0,0,0,.6);pointer-events:none;
+    border: 1px solid rgba(135,22,217,0.3);`;
   document.body.appendChild(_tip);
   return _tip;
 }
@@ -35,8 +35,8 @@ function attachTooltips(container) {
   const tip = ensureTip();
   let vis = false;
 
-  const show = (text, e) => {
-    tip.textContent = text;
+  const show = (html, e) => {
+    tip.innerHTML = html;
     tip.style.display = 'block';
     vis = true;
     move(e);
@@ -56,11 +56,38 @@ function attachTooltips(container) {
 
   container.addEventListener('mouseover', e => {
     const td = e.target.closest('td[data-c]');
-    if (td && td.dataset.c) show('Trail: ' + td.dataset.c, e);
+    if (td && td.dataset.c) {
+      tip.style.whiteSpace = 'nowrap';
+      tip.style.maxWidth = 'auto';
+      show('Trail: ' + td.dataset.c, e);
+      return;
+    }
+
+    const descEl = e.target.closest('[data-name-desc-type]');
+    if (descEl) {
+      const type = descEl.dataset.nameDescType;
+      const val = descEl.dataset.nameDescVal;
+      if (window.NameDescriptions && window.NameDescriptions[type] && window.NameDescriptions[type][val]) {
+        tip.style.whiteSpace = 'normal';
+        tip.style.maxWidth = '400px';
+        const title = type === 'firstName' ? `First Name (Number ${val})` : `Full Name Blueprint (Number ${val})`;
+        const theHtml = `
+          <div style="font-weight:bold; margin-bottom:8px; border-bottom:1px solid rgba(135,22,217,0.5); padding-bottom:6px; color:#c084fc; font-family:'Outfit', sans-serif;">${title}</div>
+          <div style="opacity:0.9; max-height:400px; overflow-y:auto; padding-right:4px; font-family:'Inter', sans-serif; font-size:11px;">
+            ${window.NameDescriptions[type][val]}
+          </div>
+        `;
+        show(theHtml, e);
+      }
+    }
   });
+  
   container.addEventListener('mousemove', move);
+  
   container.addEventListener('mouseout', e => {
-    if (e.target.closest('td[data-c]')) hide();
+    if (e.target.closest('td[data-c]') || e.target.closest('[data-name-desc-type]')) {
+      hide();
+    }
   });
 }
 
@@ -101,9 +128,16 @@ function renderHeader(hd) {
   ).join('');
 
   // Row 4: word trailing reductions spaced beneath each word
-  const wordChunks = hd.wordReductions.map(w =>
-    `<span class="hn-chunk" style="width:${w.charCount * 14}px">${w.totalTrail}</span>`
-  ).join('');
+  // Attach tooltip to the first word (First Name)
+  const wordChunks = hd.wordReductions.map((w, idx) => {
+    let extra = '';
+    if (idx === 0 && w.totalTrail) {
+      const parts = String(w.totalTrail).split('/');
+      const finalDig = parts[parts.length - 1];
+      extra = ` data-name-desc-type="firstName" data-name-desc-val="${finalDig}" style="cursor:help; border-bottom:1px dotted rgba(255,255,255,0.4);" `;
+    }
+    return `<span class="hn-chunk"${extra} style="width:${w.charCount * 14}px">${w.totalTrail}</span>`;
+  }).join('');
 
   // UG — color the last segment red
   const ugParts = hd.ugTrail.split('/');
@@ -115,13 +149,18 @@ function renderHeader(hd) {
   // Birthday display (day/month/yearReduced)
   const bday = `(${String(hd.dayReduced).padStart(2, '0')}/${String(hd.monthReduced).padStart(2, '0')}/${hd.yearReduced})`;
 
+  // Add tooltip to overall total reduction
+  const overParts = String(hd.overallTotalReduction).split('/');
+  const overFinal = overParts[overParts.length - 1];
+  const numRowTotal = `<span class="cr-row-total" data-name-desc-type="fullName" data-name-desc-val="${overFinal}" style="cursor:help; border-bottom:1px dotted rgba(255,255,255,0.4);">= ${hd.overallTotalReduction}</span>`;
+
   return `
   <div class="cr-header">
     <div class="cr-name-section">
       <div class="cr-name-rows">
         <div class="cr-row-vowels">${vowelRow} <span class="cr-row-total">= ${hd.overallVowelReduction}</span></div>
         <div class="cr-row-letters">${letterRowFixed}</div>
-        <div class="cr-row-nums">${numRow} <span class="cr-row-total">= ${hd.overallTotalReduction}</span></div>
+        <div class="cr-row-nums">${numRow} ${numRowTotal}</div>
         <div class="cr-row-chunks">${wordChunks}</div>
       </div>
     </div>
