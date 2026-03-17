@@ -4,7 +4,6 @@
 
 const SUPABASE_URL  = 'https://dkcpvzwkdvicebbskeuy.supabase.co';
 const SUPABASE_ANON = 'sb_publishable_ttoONHM77iBQh34xPNciqQ_bZi8LwHn';
-const UNLOCK_CODE   = 'kotzev';
 
 // ── Init Supabase via CDN global ──────────────────────────
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
@@ -16,7 +15,19 @@ let savedProfiles = [];
 
 // ── Helpers ───────────────────────────────────────────────
 function isUnlocked() {
-  return !!(userSettings && userSettings.is_unlocked);
+  return true;
+}
+
+function withTimeout(promise, ms, label = 'Request') {
+  let timer = null;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error(`${label} timed out. Check your Supabase connection and table setup.`));
+    }, ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => {
+    if (timer) clearTimeout(timer);
+  });
 }
 
 function showToast(msg, type = 'success') {
@@ -38,20 +49,28 @@ async function loadUserSettings() {
     // Row might not exist yet — create it
     const { data: created } = await sb
       .from('user_settings')
-      .insert({ id: currentUser.id, email: currentUser.email, is_unlocked: false })
+      .insert({ id: currentUser.id, email: currentUser.email, is_unlocked: true })
       .select().single();
-    userSettings = created || { is_unlocked: false };
+    userSettings = created || { is_unlocked: true };
   } else {
-    userSettings = data;
+    userSettings = { ...data, is_unlocked: true };
   }
 }
 
 async function loadSavedProfiles() {
   if (!currentUser) { savedProfiles = []; renderSavedProfiles(); return; }
-  const { data } = await sb
-    .from('saved_profiles').select('*')
-    .eq('user_id', currentUser.id)
-    .order('created_at', { ascending: false });
+  const { data, error } = await withTimeout(
+    sb
+      .from('saved_profiles').select('*')
+      .eq('user_id', currentUser.id)
+      .order('created_at', { ascending: false }),
+    12000,
+    'Loading saved profiles'
+  );
+  if (error) {
+    console.error('[loadSavedProfiles] Failed:', error);
+    showToast(`Could not load saved profiles: ${error.message}`, 'error');
+  }
   savedProfiles = data || [];
   renderSavedProfiles();
 }
@@ -90,21 +109,6 @@ async function signOut() {
   updatePaywall();
   closeSidebar();
   showToast('Logged out ✦');
-}
-
-// ── Unlock Code ───────────────────────────────────────────
-async function attemptUnlock(code) {
-  if (!currentUser) { showAuthModal('login'); closeUnlockModal(); return false; }
-  if (code.toLowerCase().trim() !== UNLOCK_CODE) return false;
-  const { error } = await sb
-    .from('user_settings')
-    .update({ is_unlocked: true })
-    .eq('id', currentUser.id);
-  if (error) throw error;
-  userSettings = { ...userSettings, is_unlocked: true };
-  updatePaywall();
-  updateHeaderAuthUI();
-  return true;
 }
 
 async function deleteProfile(id) {
@@ -182,72 +186,33 @@ const LOCKED_FEATURES = [
 ];
 
 function updatePaywall() {
-  const unlocked = isUnlocked();
-  // Monthly accordion paywall
-  const ma = document.getElementById('monthly-accordion');
-  if (ma) {
-    let lock = ma.querySelector('.paywall-lock');
-    if (!unlocked) {
-      if (!lock) {
-        lock = document.createElement('div');
-        lock.className = 'paywall-lock';
-        lock.innerHTML = `
-          <div class="paywall-lock__icon">🔒</div>
-          <div class="paywall-lock__title">Premium Content</div>
-          <div class="paywall-lock__sub">Monthly Guidance is locked.<br>Enter your unlock code or purchase access.</div>
-          <button class="paywall-unlock-btn" onclick="showUnlockModal()">🔓 Unlock Full Access</button>`;
-        ma.style.position = 'relative';
-        ma.appendChild(lock);
-      }
-    } else {
-      if (lock) lock.remove();
-    }
-  }
-
-  // Nav links - forensic & case studies
-  const navLinks = document.querySelectorAll('.nav-tab');
-  navLinks.forEach(link => {
-    const href = link.getAttribute('href') || '';
-    if (href.includes('forensic') || href.includes('case-studies')) {
-      if (!unlocked) {
-        link.classList.add('nav-locked');
-        link.dataset.origHref = link.getAttribute('href');
-        link.removeAttribute('href');
-        link.addEventListener('click', paywallNavHandler);
-      } else {
-        link.classList.remove('nav-locked');
-        if (link.dataset.origHref) {
-          link.setAttribute('href', link.dataset.origHref);
-          delete link.dataset.origHref;
-        }
-        link.removeEventListener('click', paywallNavHandler);
-      }
+  document.querySelectorAll('.paywall-lock').forEach(el => el.remove());
+  document.querySelectorAll('.nav-tab.nav-locked').forEach(link => {
+    link.classList.remove('nav-locked');
+    if (link.dataset.origHref) {
+      link.setAttribute('href', link.dataset.origHref);
+      delete link.dataset.origHref;
     }
   });
-
-  // Locked service buttons
-  const lockedBtns = ['btn-first-name-inquiry','btn-love-match-inquiry','btn-year-ess','btn-mind-mode'];
-  lockedBtns.forEach(btnId => {
+  ['btn-first-name-inquiry','btn-love-match-inquiry','btn-year-ess','btn-mind-mode'].forEach(btnId => {
     const btn = document.getElementById(btnId);
     if (!btn) return;
-    if (!unlocked) {
-      btn.dataset.origOnclick = btn.getAttribute('onclick') || '';
-      btn.setAttribute('onclick', 'showUnlockModal()');
-      btn.style.opacity = '0.75';
-    } else {
-      if (btn.dataset.origOnclick) {
-        btn.setAttribute('onclick', btn.dataset.origOnclick);
-        delete btn.dataset.origOnclick;
-      }
-      btn.style.opacity = '';
+    if (btn.dataset.origOnclick) {
+      btn.setAttribute('onclick', btn.dataset.origOnclick);
+      delete btn.dataset.origOnclick;
     }
+    btn.style.opacity = '';
   });
+  const accountUnlockBtn = document.querySelector('.account-sheet-action-btn.unlock-btn');
+  if (accountUnlockBtn) accountUnlockBtn.style.display = 'none';
+  const unlockOverlay = document.getElementById('unlock-overlay');
+  if (unlockOverlay) unlockOverlay.style.display = 'none';
+  const badge = document.getElementById('as-unlocked-badge');
+  if (badge) badge.style.display = 'none';
 }
 
 function paywallNavHandler(e) {
   e.preventDefault();
-  if (!currentUser) showAuthModal('login');
-  else showUnlockModal();
 }
 
 // ── UI: Auth Modal ────────────────────────────────────────
@@ -324,12 +289,10 @@ async function handleRegister(e) {
 
 // ── UI: Unlock Modal ──────────────────────────────────────
 function showUnlockModal() {
-  if (!currentUser) { showAuthModal('login'); return; }
-  document.getElementById('unlock-overlay').classList.add('visible');
-  setTimeout(() => document.getElementById('unlock-code-input')?.focus(), 120);
+  closeUnlockModal();
 }
 function closeUnlockModal() {
-  document.getElementById('unlock-overlay').classList.remove('visible');
+  document.getElementById('unlock-overlay')?.classList.remove('visible');
   const inp = document.getElementById('unlock-code-input');
   if (inp) inp.value = '';
   const err = document.getElementById('unlock-error');
@@ -341,6 +304,8 @@ function closeUnlockModal() {
 }
 
 async function handleUnlockSubmit() {
+  closeUnlockModal();
+  return;
   const code = document.getElementById('unlock-code-input').value;
   const errEl = document.getElementById('unlock-error');
   const sucEl = document.getElementById('unlock-success-msg');
@@ -378,8 +343,7 @@ function updateHeaderAuthUI() {
   if (area) {
     if (currentUser) {
       const name = (currentUser.email || '').split('@')[0];
-      const badge = isUnlocked() ? `<span class="unlocked-badge">🔓 Full Access</span>` : '';
-      area.innerHTML = `${badge}<button class="header-auth-btn" onclick="openAccountSheet()">👤 ${name}</button>`;
+      area.innerHTML = `<button class="header-auth-btn" onclick="openAccountSheet()">👤 ${name}</button>`;
     } else {
       area.innerHTML = `<button class="header-auth-btn" onclick="showAuthModal('login')">Sign In / Register</button>`;
     }
@@ -400,22 +364,6 @@ function renderSavedProfiles() {
 
 // Intercept monthly accordion clicks for paywall
 document.addEventListener('DOMContentLoaded', () => {
-  const monthlyList = document.getElementById('monthly-list');
-  if (monthlyList) {
-    monthlyList.addEventListener('click', e => {
-      if (!isUnlocked()) {
-        e.stopImmediatePropagation();
-        e.preventDefault();
-        showUnlockModal();
-      }
-    }, true); // capture phase
-  }
-
-  // Unlock input enter key
-  document.getElementById('unlock-code-input')?.addEventListener('keydown', e => {
-    if (e.key === 'Enter') handleUnlockSubmit();
-  });
-
   // Close modals on overlay click
   document.getElementById('auth-overlay')?.addEventListener('click', e => {
     if (e.target.id === 'auth-overlay') closeAuthModal();

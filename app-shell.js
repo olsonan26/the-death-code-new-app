@@ -82,6 +82,14 @@ async function refreshProfilesCache() {
   savedProfiles = data || [];
 }
 
+async function insertSavedProfile(profile, actionLabel = 'Saving profile') {
+  return withTimeout(
+    sb.from('saved_profiles').insert(profile).select().single(),
+    12000,
+    actionLabel
+  );
+}
+
 /* ─────────────────────────────────────────────────────────────
    FORM SUBMIT — calls App.handleFormSubmit() from script.js
    Then shows the results CHOICE SCREEN instead of raw output.
@@ -179,7 +187,6 @@ function openResultSection(sectionId) {
 
     case 'monthly':
       setTimeout(() => {
-        if (!isUnlocked()) { showUnlockModal(); return; }
         document.getElementById('monthly-accordion')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 100);
       break;
@@ -362,7 +369,7 @@ async function submitAddPerson() {
       return;
     }
 
-    const { data, error } = await sb.from('saved_profiles').insert({
+    const { data, error } = await insertSavedProfile({
       user_id:      activeUser.id,
       profile_name: profileName,
       first_name:   fn,
@@ -370,7 +377,7 @@ async function submitAddPerson() {
       last_name:    ln,
       dob,
       profile_data: { py_number: pyNum }
-    }).select().single();
+    }, 'Adding person to saved profiles');
 
     if (error) {
       console.error('Save profile error:', error);
@@ -427,7 +434,7 @@ async function saveCurrentProfile() {
 
   try {
     console.log('[saveCurrentProfile] Saving:', { fn, ln, dob, pyNum, userId: activeUser?.id });
-    const { data, error } = await sb.from('saved_profiles').insert({
+    const { data, error } = await insertSavedProfile({
       user_id:      activeUser.id,
       profile_name: profileName,
       first_name:   fn,
@@ -435,7 +442,7 @@ async function saveCurrentProfile() {
       last_name:    ln || '',
       dob,
       profile_data: { py_number: pyNum }
-    }).select().single();
+    }, 'Saving current profile');
 
     if (error) {
       console.error('[saveCurrentProfile] Supabase error:', error);
@@ -586,16 +593,7 @@ function renderDetailSections(profile) {
   const area = document.getElementById('pd-section-content');
   if (!area) return;
   const pyNum    = profile.profile_data?.py_number || '—';
-  const unlocked = isUnlocked();
   const fn       = (profile.first_name || profile.profile_name || '').split(' ')[0];
-
-  const lockCard = (label) => `
-    <div class="unlock-required-card">
-      <span class="unlock-required-icon">🔒</span>
-      <div class="unlock-required-title">${label} is Locked</div>
-      <div class="unlock-required-sub">Enter your unlock code to access this section.</div>
-      <button class="unlock-required-btn" onclick="closeProfileDetail(); showUnlockModal();">🔑 Enter Unlock Code</button>
-    </div>`;
 
   const loadBtn = `
     <button class="profiles-empty-btn" style="margin:24px auto;display:block;max-width:280px"
@@ -611,22 +609,22 @@ function renderDetailSections(profile) {
       ${loadBtn}
     </div>
     <div class="section-pane" id="sp-months">
-      ${unlocked ? `<div class="section-card">
+      <div class="section-card">
         <div class="section-card-title">Monthly Guidance</div>
         <div class="section-card-text">To view ${fn}'s full month-by-month guidance, load their reading below — it will calculate all 12 months of personalized advice.</div>
-      </div>${loadBtn}` : lockCard('Monthly Guidance')}
+      </div>${loadBtn}
     </div>
     <div class="section-pane" id="sp-ess">
-      ${unlocked ? `<div class="section-card">
+      <div class="section-card">
         <div class="section-card-title">Year Essence</div>
         <div class="section-card-text">Load ${fn}'s full reading below to calculate their Year Essence and reveal the deeper vibrational theme of their year.</div>
-      </div>${loadBtn}` : lockCard('Year Essence')}
+      </div>${loadBtn}
     </div>
     <div class="section-pane" id="sp-mind">
-      ${unlocked ? `<div class="section-card">
+      <div class="section-card">
         <div class="section-card-title">Mind's Default Mode</div>
         <div class="section-card-text">Load ${fn}'s full reading to reveal their hidden mental strategy and default cognitive style.</div>
-      </div>${loadBtn}` : lockCard("Mind's Strategy")}
+      </div>${loadBtn}
     </div>`;
 }
 
@@ -689,7 +687,7 @@ function openAccountSheet() {
   if (asAvatar) asAvatar.textContent = initial;
   if (asName)   asName.textContent   = name;
   if (asEmail)  asEmail.textContent  = currentUser.email;
-  if (asBadge)  asBadge.style.display = isUnlocked() ? 'inline-flex' : 'none';
+  if (asBadge)  asBadge.style.display = 'none';
 
   overlay.classList.add('visible');
 }

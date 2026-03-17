@@ -737,7 +737,7 @@
             </button>
             <div class="auth-logo">✦</div>
             <h2 class="auth-title" id="auth-title">Vibrational Identity</h2>
-            <p class="auth-subtitle">Sign in to save profiles & unlock full access</p>
+            <p class="auth-subtitle">Sign in to save profiles and access your app</p>
             <!-- Tabs -->
             <div class="auth-tabs">
                 <button class="auth-tab active" data-tab="login" onclick="switchAuthTab('login')">Sign In</button>
@@ -779,28 +779,6 @@
                 </div>
                 <button class="auth-submit-btn" id="register-submit-btn" type="submit">Create Account</button>
             </form>
-        </div>
-    </div>
-
-    <!-- ── UNLOCK CODE MODAL ──────────────────────────────── -->
-    <div class="unlock-overlay" id="unlock-overlay" role="dialog" aria-modal="true" aria-label="Enter unlock code">
-        <div class="unlock-modal">
-            <button class="unlock-close-btn" onclick="closeUnlockModal()" aria-label="Close">
-                <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
-                    <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                </svg>
-            </button>
-            <span class="unlock-icon">🔑</span>
-            <h2 class="unlock-title">Unlock Full Access</h2>
-            <p class="unlock-sub">Enter your unlock code to access all monthly guidance, forensic charts, and premium
-                descriptions. Your access is saved permanently to your account.</p>
-            <div class="unlock-input-row">
-                <input class="unlock-code-input" id="unlock-code-input" type="text" placeholder="Enter code…"
-                    maxlength="20" />
-                <button class="unlock-submit-btn" id="unlock-submit-btn" onclick="handleUnlockSubmit()">Unlock</button>
-            </div>
-            <div class="unlock-error" id="unlock-error"></div>
-            <div class="unlock-success-msg" id="unlock-success-msg">🔓 Unlocked! Full access granted.</div>
         </div>
     </div>
 
@@ -905,13 +883,9 @@
                 <div>
                     <div class="account-sheet-name" id="as-name"></div>
                     <div class="account-sheet-email" id="as-email"></div>
-                    <div class="account-sheet-unlocked" id="as-unlocked-badge" style="display:none">🔓 Full Access</div>
                 </div>
             </div>
             <div class="account-sheet-actions">
-                <button class="account-sheet-action-btn unlock-btn" onclick="closeAccountSheet(); showUnlockModal();">
-                    🔑 Enter Unlock Code
-                </button>
                 <button class="account-sheet-action-btn logout-btn" onclick="signOutAndShowSplash()">
                     ↩ Sign Out
                 </button>
