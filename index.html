@@ -43,7 +43,8 @@
             <span class="splash-logo-icon">✦</span>
         </div>
         <div class="splash-brand">Vibrational Identity</div>
-        <div class="splash-tagline">Discover the hidden numerical blueprint shaping your year, your relationships, and your destiny.</div>
+        <div class="splash-tagline">Discover the hidden numerical blueprint shaping your year, your relationships, and
+            your destiny.</div>
         <div class="splash-cta-group">
             <button class="splash-btn-primary" onclick="splashCreateAccount()">Create Your Free Account</button>
             <button class="splash-btn-secondary" onclick="splashSignIn()">Sign In to My Account</button>
@@ -72,7 +73,8 @@
                         <div class="profile-hero-sub" id="home-hero-sub">Tap to manage account</div>
                         <div class="profile-hero-badges">
                             <span class="profile-badge" id="profile-badge-py" style="display:none"></span>
-                            <span class="profile-badge profile-badge--secondary" id="profile-badge-unlocked" style="display:none">🔓 Full Access</span>
+                            <span class="profile-badge profile-badge--secondary" id="profile-badge-unlocked"
+                                style="display:none">🔓 Full Access</span>
                         </div>
                     </div>
                     <div class="profile-hero-actions">
@@ -81,287 +83,310 @@
                 </div>
             </div>
 
-        <!-- Calculator lives here inside home panel -->
-        <main class="app-main" id="app-main">
+            <!-- Calculator lives here inside home panel -->
+            <main class="app-main" id="app-main">
 
-        <!-- Hero Text -->
-        <section class="hero-text" id="hero-section" aria-labelledby="hero-headline">
-            <h1 id="hero-headline" class="hero-h1">Your Year Has a&nbsp;Blueprint.</h1>
-            <p class="hero-sub">Discover the hidden vibrational frequency driving your 2026!</p>
+                <!-- Hero Text -->
+                <section class="hero-text" id="hero-section" aria-labelledby="hero-headline">
+                    <h1 id="hero-headline" class="hero-h1">Your Year Has a&nbsp;Blueprint.</h1>
+                    <p class="hero-sub">Discover the hidden vibrational frequency driving your 2026!</p>
 
-            <!-- ── STATE 1: Form Card ──────────────────────────── -->
-            <div class="card" id="card-form" role="region" aria-label="Personal Year Calculator Form">
-                <div class="card-noise" aria-hidden="true"></div>
+                    <!-- ── STATE 1: Form Card ──────────────────────────── -->
+                    <div class="card" id="card-form" role="region" aria-label="Personal Year Calculator Form">
+                        <div class="card-noise" aria-hidden="true"></div>
 
-                <div class="card-header">
-                    <h2 class="card-title">Reveal What This Year Looks Like For You</h2>
-                    <p class="card-subtitle">A Road Map For The Current Year! Enter your details below to begin.</p>
-                </div>
-
-                <form id="py-form" novalidate autocomplete="off" onsubmit="return false">
-
-                    <!-- Name Row -->
-                    <div class="form-row form-row--three">
-                        <div class="field-group">
-                            <label for="firstName" class="field-label">First Name <span class="req"
-                                    aria-hidden="true">*</span></label>
-                            <input type="text" id="firstName" name="firstName" class="field-input"
-                                placeholder="e.g. Sarah" required autocomplete="given-name" aria-required="true"
-                                aria-describedby="firstName-error" />
-                            <span class="field-error" id="firstName-error" role="alert" aria-live="polite"></span>
+                        <div class="card-header">
+                            <h2 class="card-title">Reveal What This Year Looks Like For You</h2>
+                            <p class="card-subtitle">A Road Map For The Current Year! Enter your details below to begin.
+                            </p>
                         </div>
 
-                        <div class="field-group">
-                            <label for="middleName" class="field-label">Middle Name(s) <span
-                                    class="opt">(optional)</span></label>
-                            <input type="text" id="middleName" name="middleName" class="field-input"
-                                placeholder="e.g. Anne" autocomplete="additional-name" />
+                        <form id="py-form" novalidate autocomplete="off" onsubmit="return false">
+
+                            <!-- Name Row -->
+                            <div class="form-row form-row--three">
+                                <div class="field-group">
+                                    <label for="firstName" class="field-label">First Name <span class="req"
+                                            aria-hidden="true">*</span></label>
+                                    <input type="text" id="firstName" name="firstName" class="field-input"
+                                        placeholder="e.g. Sarah" required autocomplete="given-name" aria-required="true"
+                                        aria-describedby="firstName-error" />
+                                    <span class="field-error" id="firstName-error" role="alert"
+                                        aria-live="polite"></span>
+                                </div>
+
+                                <div class="field-group">
+                                    <label for="middleName" class="field-label">Middle Name(s) <span
+                                            class="opt">(optional)</span></label>
+                                    <input type="text" id="middleName" name="middleName" class="field-input"
+                                        placeholder="e.g. Anne" autocomplete="additional-name" />
+                                </div>
+
+                                <div class="field-group">
+                                    <label for="lastName" class="field-label">Last Name <span class="req"
+                                            aria-hidden="true">*</span></label>
+                                    <input type="text" id="lastName" name="lastName" class="field-input"
+                                        placeholder="e.g. Johnson" required autocomplete="family-name"
+                                        aria-required="true" aria-describedby="lastName-error" />
+                                    <span class="field-error" id="lastName-error" role="alert"
+                                        aria-live="polite"></span>
+                                </div>
+                            </div>
+
+                            <!-- DOB + Email Row -->
+                            <div class="form-row form-row--two">
+                                <div class="field-group">
+                                    <label for="dob" class="field-label">Date of Birth <span class="req"
+                                            aria-hidden="true">*</span></label>
+                                    <input type="date" id="dob" name="dob" class="field-input field-input--date"
+                                        required aria-required="true" aria-describedby="dob-error" />
+                                    <span class="field-error" id="dob-error" role="alert" aria-live="polite"></span>
+                                </div>
+
+                                <div class="field-group">
+                                    <label for="email" class="field-label">Email Address <span class="req"
+                                            aria-hidden="true">*</span></label>
+                                    <input type="email" id="email" name="email" class="field-input"
+                                        placeholder="you@example.com" required autocomplete="email" aria-required="true"
+                                        aria-describedby="email-error email-helper" />
+                                    <span class="field-helper" id="email-helper">We'll email a copy of your
+                                        result.</span>
+                                    <span class="field-error" id="email-error" role="alert" aria-live="polite"></span>
+                                </div>
+                            </div>
+
+                            <button type="button" id="submit-btn" class="btn-primary" onclick="App.handleFormSubmit()">
+                                <span class="btn-text">Reveal My Personal Year</span>
+                                <span class="btn-icon" aria-hidden="true">✦</span>
+                            </button>
+
+                        </form>
+                    </div><!-- /card-form -->
+
+
+                    <!-- ── STATE 2: Loading Card ───────────────────────── -->
+                    <div class="card card--loading hidden" id="card-loading" role="region"
+                        aria-label="Calculating your Personal Year" aria-live="polite">
+                        <div class="card-noise" aria-hidden="true"></div>
+
+                        <div class="loading-inner">
+                            <div class="spinner-wrap" aria-hidden="true">
+                                <div class="spinner-ring spinner-ring--outer"></div>
+                                <div class="spinner-ring spinner-ring--inner"></div>
+                                <div class="spinner-halo" aria-hidden="true"></div>
+                            </div>
+
+                            <p class="loading-status" id="loading-status" aria-live="polite" aria-atomic="true">
+                                Reading the vibrational field…
+                            </p>
+
+                            <!-- Signal shimmer -->
+                            <div class="signal-shimmer" aria-hidden="true">
+                                <span></span><span></span><span></span><span></span><span></span>
+                            </div>
+                        </div>
+                    </div><!-- /card-loading -->
+
+
+                    <!-- ── STATE 3 + 4: Results Card ──────────────────── -->
+                    <div class="card card--results hidden" id="card-results" role="region"
+                        aria-label="Your Personal Year Results">
+                        <div class="card-noise" aria-hidden="true"></div>
+
+                        <!-- Results header -->
+                        <div class="results-header">
+                            <p class="results-greeting" id="results-greeting">Hello,</p>
+
+                            <!-- Halo Ring + PY Number -->
+                            <div class="halo-wrap" id="halo-wrap" aria-hidden="true">
+                                <div class="halo-ring"></div>
+                                <div class="halo-glow"></div>
+                                <div class="py-number" id="py-number" aria-label="Personal Year Number">—</div>
+                            </div>
+                            <p class="py-label" id="py-label">Personal Year for <span id="py-year"></span></p>
                         </div>
 
-                        <div class="field-group">
-                            <label for="lastName" class="field-label">Last Name <span class="req"
-                                    aria-hidden="true">*</span></label>
-                            <input type="text" id="lastName" name="lastName" class="field-input"
-                                placeholder="e.g. Johnson" required autocomplete="family-name" aria-required="true"
-                                aria-describedby="lastName-error" />
-                            <span class="field-error" id="lastName-error" role="alert" aria-live="polite"></span>
-                        </div>
-                    </div>
+                        <!-- Typewriter description -->
+                        <div class="results-body" id="results-body">
+                            <!-- Constellation thread for results state -->
+                            <svg class="thread-results" aria-hidden="true" viewBox="0 0 700 4"
+                                preserveAspectRatio="none">
+                                <line class="thread-draw" x1="0" y1="2" x2="700" y2="2" stroke-dasharray="700"
+                                    stroke-dashoffset="700" />
+                            </svg>
 
-                    <!-- DOB + Email Row -->
-                    <div class="form-row form-row--two">
-                        <div class="field-group">
-                            <label for="dob" class="field-label">Date of Birth <span class="req"
-                                    aria-hidden="true">*</span></label>
-                            <input type="date" id="dob" name="dob" class="field-input field-input--date" required
-                                aria-required="true" aria-describedby="dob-error" />
-                            <span class="field-error" id="dob-error" role="alert" aria-live="polite"></span>
+                            <div class="typewriter-container" id="typewriter-container" aria-live="polite"
+                                aria-atomic="false">
+                                <div class="typewriter-text" id="typewriter-text"></div>
+                                <span class="cursor" id="tw-cursor" aria-hidden="true">|</span>
+                            </div>
                         </div>
 
-                        <div class="field-group">
-                            <label for="email" class="field-label">Email Address <span class="req"
-                                    aria-hidden="true">*</span></label>
-                            <input type="email" id="email" name="email" class="field-input"
-                                placeholder="you@example.com" required autocomplete="email" aria-required="true"
-                                aria-describedby="email-error email-helper" />
-                            <span class="field-helper" id="email-helper">We'll email a copy of your result.</span>
-                            <span class="field-error" id="email-error" role="alert" aria-live="polite"></span>
+                    <!-- Monthly Breakdown Accordion -->
+                    <div class="monthly-accordion hidden" id="monthly-accordion" aria-label="Monthly Guidance">
+                        <div class="monthly-accordion__header">
+                            <span class="monthly-accordion__icon" aria-hidden="true">🗓</span>
+                            <h2 class="monthly-accordion__title">Monthly Guidance</h2>
+                            <span class="monthly-accordion__sub">Click a month to expand your guidance</span>
                         </div>
+                        <div class="monthly-accordion__list" id="monthly-list" role="list"></div>
                     </div>
 
-                    <button type="button" id="submit-btn" class="btn-primary" onclick="App.handleFormSubmit()">
-                        <span class="btn-text">Reveal My Personal Year</span>
-                        <span class="btn-icon" aria-hidden="true">✦</span>
-                    </button>
-
-                </form>
-            </div><!-- /card-form -->
-
-
-            <!-- ── STATE 2: Loading Card ───────────────────────── -->
-            <div class="card card--loading hidden" id="card-loading" role="region"
-                aria-label="Calculating your Personal Year" aria-live="polite">
-                <div class="card-noise" aria-hidden="true"></div>
-
-                <div class="loading-inner">
-                    <div class="spinner-wrap" aria-hidden="true">
-                        <div class="spinner-ring spinner-ring--outer"></div>
-                        <div class="spinner-ring spinner-ring--inner"></div>
-                        <div class="spinner-halo" aria-hidden="true"></div>
+                    <!-- Save Profile Button -->
+                    <div class="restart-wrap" style="flex-direction:column; gap:10px;">
+                        <button id="save-profile-btn" class="save-profile-btn" onclick="saveCurrentProfile()">
+                            💾 Save to Profiles
+                        </button>
+                        <button id="restart-btn" class="btn-ghost"
+                            aria-label="Start over and calculate another Personal Year"
+                            onclick="handleRestartWithPrompt()">
+                            ↺ Calculate Another (Start Over)
+                        </button>
                     </div>
 
-                    <p class="loading-status" id="loading-status" aria-live="polite" aria-atomic="true">
-                        Reading the vibrational field…
-                    </p>
-
-                    <!-- Signal shimmer -->
-                    <div class="signal-shimmer" aria-hidden="true">
-                        <span></span><span></span><span></span><span></span><span></span>
-                    </div>
-                </div>
-            </div><!-- /card-loading -->
-
-
-            <!-- ── STATE 3 + 4: Results Card ──────────────────── -->
-            <div class="card card--results hidden" id="card-results" role="region"
-                aria-label="Your Personal Year Results">
-                <div class="card-noise" aria-hidden="true"></div>
-
-                <!-- Results header -->
-                <div class="results-header">
-                    <p class="results-greeting" id="results-greeting">Hello,</p>
-
-                    <!-- Halo Ring + PY Number -->
-                    <div class="halo-wrap" id="halo-wrap" aria-hidden="true">
-                        <div class="halo-ring"></div>
-                        <div class="halo-glow"></div>
-                        <div class="py-number" id="py-number" aria-label="Personal Year Number">—</div>
-                    </div>
-                    <p class="py-label" id="py-label">Personal Year for <span id="py-year"></span></p>
-                </div>
-
-                <!-- Typewriter description -->
-                <div class="results-body" id="results-body">
-                    <!-- Constellation thread for results state -->
-                    <svg class="thread-results" aria-hidden="true" viewBox="0 0 700 4" preserveAspectRatio="none">
-                        <line class="thread-draw" x1="0" y1="2" x2="700" y2="2" stroke-dasharray="700"
-                            stroke-dashoffset="700" />
-                    </svg>
-
-                    <div class="typewriter-container" id="typewriter-container" aria-live="polite" aria-atomic="false">
-                        <div class="typewriter-text" id="typewriter-text"></div>
-                        <span class="cursor" id="tw-cursor" aria-hidden="true">|</span>
-                    </div>
-                    </div>
-                </div>
-
-                <!-- Monthly Breakdown Accordion -->
-                <div class="monthly-accordion hidden" id="monthly-accordion" aria-label="Monthly Guidance">
-                    <div class="monthly-accordion__header">
-                        <span class="monthly-accordion__icon" aria-hidden="true">🗓</span>
-                        <h2 class="monthly-accordion__title">Monthly Guidance</h2>
-                        <span class="monthly-accordion__sub">Click a month to expand your guidance</span>
-                    </div>
-                    <div class="monthly-accordion__list" id="monthly-list" role="list"></div>
-                </div>
-
-                <!-- Save Profile Button -->
-                <div class="restart-wrap" style="flex-direction:column; gap:10px;">
-                    <button id="save-profile-btn" class="save-profile-btn" onclick="saveCurrentProfile()">
-                        💾 Save to Profiles
-                    </button>
-                    <button id="restart-btn" class="btn-ghost"
-                        aria-label="Start over and calculate another Personal Year"
-                        onclick="handleRestartWithPrompt()">
-                        ↺ Calculate Another (Start Over)
-                    </button>
-                </div>
-
-            </div><!-- /card-results -->
+        </div><!-- /card-results -->
 
         </main><!-- /app-main -->
 
-        </div><!-- /home-panel -->
+    </div><!-- /home-panel -->
 
-        <!-- ── PROFILES TAB PANEL ─────────────────────────── -->
-        <div class="tab-panel" id="profiles-panel">
-            <div id="profiles-panel-content"></div>
+    <!-- ── PROFILES TAB PANEL ─────────────────────────── -->
+    <div class="tab-panel" id="profiles-panel">
+        <div id="profiles-panel-content"></div>
+    </div>
+
+    <!-- ── FORENSICS TAB PANEL ────────────────────────── -->
+    <div class="tab-panel" id="forensics-panel">
+        <div class="forensics-header">
+            <div class="forensics-title">💀 Forensics</div>
+            <div class="forensics-sub">Forensic numerology chart tools</div>
         </div>
+        <div class="forensics-warning">
+            <span class="forensics-warning-icon">⚠️</span>
+            <div class="forensics-warning-text">These tools are intended for advanced analysis only. Charts in this
+                section explore numerological patterns related to significant life events.</div>
+        </div>
+        <div class="cs-chart-input-card" style="margin-top: 20px;">
+            <h2 id="cs-chart-headline" style="color:#fff; margin-bottom: 8px;">⟁ Forensic Calculator</h2>
+            <p class="cs-card-sub" style="margin-bottom:20px;">Enter the subject's birth details, then choose your chart
+                mode.</p>
 
-        <!-- ── FORENSICS TAB PANEL ────────────────────────── -->
-        <div class="tab-panel" id="forensics-panel">
-            <div class="forensics-header">
-                <div class="forensics-title">💀 Forensics</div>
-                <div class="forensics-sub">Forensic numerology chart tools</div>
+            <!-- ── Mode Toggle ──────────────────────────── -->
+            <div id="cs-mode-toggle"
+                style="display:flex; gap:0; border:1px solid rgba(255,255,255,0.15); border-radius:10px; overflow:hidden; margin-bottom:24px;">
+                <button type="button" id="mode-btn-all" class="cs-mode-btn cs-mode-btn--active"
+                    style="flex:1; padding:12px 8px; background:rgba(252,231,80,0.12); border:none; color:#fce750; font-weight:600; font-size:13px; cursor:pointer; transition:all 0.2s; border-right:1px solid rgba(255,255,255,0.1);">
+                    ✦ All Patterns
+                    <div style="font-size:10px; opacity:0.7; font-weight:400; margin-top:2px;">Full populated chart
+                    </div>
+                </button>
+                <button type="button" id="mode-btn-forensic" class="cs-mode-btn"
+                    style="flex:1; padding:12px 8px; background:transparent; border:none; color:rgba(255,255,255,0.5); font-weight:600; font-size:13px; cursor:pointer; transition:all 0.2s;">
+                    💀 Forensic Focus
+                    <div style="font-size:10px; opacity:0.7; font-weight:400; margin-top:2px;">Zoom in on target date
+                    </div>
+                </button>
             </div>
-            <div class="forensics-warning">
-                <span class="forensics-warning-icon">⚠️</span>
-                <div class="forensics-warning-text">These tools are intended for advanced analysis only. Charts in this section explore numerological patterns related to significant life events.</div>
-            </div>
-            <div class="cs-chart-input-card" style="margin-top: 20px;">
-                <h2 id="cs-chart-headline" style="color:#fff; margin-bottom: 8px;">⟁ Forensic Calculator</h2>
-                <p class="cs-card-sub" style="margin-bottom:20px;">Enter the subject's birth details, then choose your chart mode.</p>
 
-                <!-- ── Mode Toggle ──────────────────────────── -->
-                <div id="cs-mode-toggle" style="display:flex; gap:0; border:1px solid rgba(255,255,255,0.15); border-radius:10px; overflow:hidden; margin-bottom:24px;">
-                    <button type="button" id="mode-btn-all" class="cs-mode-btn cs-mode-btn--active" style="flex:1; padding:12px 8px; background:rgba(252,231,80,0.12); border:none; color:#fce750; font-weight:600; font-size:13px; cursor:pointer; transition:all 0.2s; border-right:1px solid rgba(255,255,255,0.1);">
-                        ✦ All Patterns
-                        <div style="font-size:10px; opacity:0.7; font-weight:400; margin-top:2px;">Full populated chart</div>
-                    </button>
-                    <button type="button" id="mode-btn-forensic" class="cs-mode-btn" style="flex:1; padding:12px 8px; background:transparent; border:none; color:rgba(255,255,255,0.5); font-weight:600; font-size:13px; cursor:pointer; transition:all 0.2s;">
-                        💀 Forensic Focus
-                        <div style="font-size:10px; opacity:0.7; font-weight:400; margin-top:2px;">Zoom in on target date</div>
-                    </button>
+            <form class="cs-chart-form" id="cs-chart-form" novalidate>
+                <!-- Personal Info -->
+                <div style="border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:16px; margin-bottom:16px;">
+                    <h3
+                        style="color:#fce750; font-size:14px; margin-bottom:12px; text-transform:uppercase; letter-spacing:1px;">
+                        Subject Details</h3>
+                    <div class="cs-form-group cs-form-group--name">
+                        <label for="cs-name">Full Name (as on birth certificate)</label>
+                        <input type="text" id="cs-name" name="name" placeholder="e.g. John Michael Smith"
+                            autocomplete="name" spellcheck="false" />
+                    </div>
+                    <div style="display:flex; gap:12px; margin-top:12px;">
+                        <div class="cs-form-group" style="flex:1;">
+                            <label for="cs-month">Birth Month</label>
+                            <input type="number" id="cs-month" name="month" placeholder="1–12" min="1" max="12" />
+                        </div>
+                        <div class="cs-form-group" style="flex:1;">
+                            <label for="cs-day">Birth Day</label>
+                            <input type="number" id="cs-day" name="day" placeholder="1–31" min="1" max="31" />
+                        </div>
+                        <div class="cs-form-group" style="flex:1;">
+                            <label for="cs-year">Birth Year</label>
+                            <input type="number" id="cs-year" name="year" placeholder="e.g. 1975" min="1850"
+                                max="2026" />
+                        </div>
+                    </div>
                 </div>
 
-                <form class="cs-chart-form" id="cs-chart-form" novalidate>
-                    <!-- Personal Info -->
-                    <div style="border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:16px; margin-bottom:16px;">
-                        <h3 style="color:#fce750; font-size:14px; margin-bottom:12px; text-transform:uppercase; letter-spacing:1px;">Subject Details</h3>
-                        <div class="cs-form-group cs-form-group--name">
-                            <label for="cs-name">Full Name (as on birth certificate)</label>
-                            <input type="text" id="cs-name" name="name" placeholder="e.g. John Michael Smith" autocomplete="name" spellcheck="false" />
+                <!-- Target Event Details (hidden in All Patterns mode) -->
+                <div id="cs-target-section" style="display:none; transition:all 0.3s;">
+                    <h3
+                        style="color:#ef4444; font-size:14px; margin-bottom:12px; text-transform:uppercase; letter-spacing:1px;">
+                        Target Event</h3>
+                    <div style="display:flex; gap:12px;">
+                        <div class="cs-form-group" style="flex:1;">
+                            <label for="f-month" style="color:rgba(239, 68, 68, 0.8)">Target Month</label>
+                            <input type="number" id="f-month" placeholder="1-12" min="1" max="12" />
                         </div>
-                        <div style="display:flex; gap:12px; margin-top:12px;">
-                            <div class="cs-form-group" style="flex:1;">
-                                <label for="cs-month">Birth Month</label>
-                                <input type="number" id="cs-month" name="month" placeholder="1–12" min="1" max="12" />
-                            </div>
-                            <div class="cs-form-group" style="flex:1;">
-                                <label for="cs-day">Birth Day</label>
-                                <input type="number" id="cs-day" name="day" placeholder="1–31" min="1" max="31" />
-                            </div>
-                            <div class="cs-form-group" style="flex:1;">
-                                <label for="cs-year">Birth Year</label>
-                                <input type="number" id="cs-year" name="year" placeholder="e.g. 1975" min="1850" max="2026" />
-                            </div>
+                        <div class="cs-form-group" style="flex:1;">
+                            <label for="f-day" style="color:rgba(239, 68, 68, 0.8)">Target Day</label>
+                            <input type="number" id="f-day" placeholder="1-31" min="1" max="31" />
+                        </div>
+                        <div class="cs-form-group" style="flex:1;">
+                            <label for="f-year" style="color:rgba(239, 68, 68, 0.8)">Target Year</label>
+                            <input type="number" id="f-year" placeholder="e.g. 2015" />
                         </div>
                     </div>
-
-                    <!-- Target Event Details (hidden in All Patterns mode) -->
-                    <div id="cs-target-section" style="display:none; transition:all 0.3s;">
-                        <h3 style="color:#ef4444; font-size:14px; margin-bottom:12px; text-transform:uppercase; letter-spacing:1px;">Target Event</h3>
-                        <div style="display:flex; gap:12px;">
-                            <div class="cs-form-group" style="flex:1;">
-                                <label for="f-month" style="color:rgba(239, 68, 68, 0.8)">Target Month</label>
-                                <input type="number" id="f-month" placeholder="1-12" min="1" max="12" />
-                            </div>
-                            <div class="cs-form-group" style="flex:1;">
-                                <label for="f-day" style="color:rgba(239, 68, 68, 0.8)">Target Day</label>
-                                <input type="number" id="f-day" placeholder="1-31" min="1" max="31" />
-                            </div>
-                            <div class="cs-form-group" style="flex:1;">
-                                <label for="f-year" style="color:rgba(239, 68, 68, 0.8)">Target Year</label>
-                                <input type="number" id="f-year" placeholder="e.g. 2015" />
-                            </div>
-                        </div>
-                        <div class="cs-form-group" style="margin-top:12px;">
-                            <label for="f-time" style="color:rgba(239, 68, 68, 0.8)">Time of Event (Optional)</label>
-                            <input type="time" id="f-time" style="width:100%" />
-                        </div>
+                    <div class="cs-form-group" style="margin-top:12px;">
+                        <label for="f-time" style="color:rgba(239, 68, 68, 0.8)">Time of Event (Optional)</label>
+                        <input type="time" id="f-time" style="width:100%" />
                     </div>
+                </div>
 
-                    <button type="submit" class="cs-chart-submit" id="cs-chart-btn" style="background:rgba(252,231,80,0.15); border-color:#fce750; color:#fce750; font-weight:700; margin-top:24px;">
-                        ✦ Generate Chart
-                    </button>
-                </form>
-                <p class="cs-form-error" id="cs-form-error" aria-live="polite"></p>
-            </div>
-
-            <!-- Chart output renders here -->
-            <div id="cr-chart-result"></div>
-
+                <button type="submit" class="cs-chart-submit" id="cs-chart-btn"
+                    style="background:rgba(252,231,80,0.15); border-color:#fce750; color:#fce750; font-weight:700; margin-top:24px;">
+                    ✦ Generate Chart
+                </button>
+            </form>
+            <p class="cs-form-error" id="cs-form-error" aria-live="polite"></p>
         </div>
 
-        <!-- ── BOTTOM NAVIGATION ──────────────────────────── -->
-        <nav id="bottom-nav" aria-label="Main navigation">
-            <!-- Left tabs -->
-            <div class="nav-left-group">
-                <button class="nav-tab-btn active" id="nav-home" onclick="switchTab('home')">
-                    <span class="tab-icon">🏠</span>
-                    <span class="tab-label">Home</span>
-                </button>
-                <button class="nav-tab-btn" id="nav-profiles" onclick="switchTab('profiles')">
-                    <span class="tab-icon">👥</span>
-                    <span class="tab-label">Profiles</span>
-                </button>
-            </div>
-            <!-- Center + button -->
-            <button id="add-person-nav-btn" onclick="openAddPersonModal()" aria-label="Add person">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <!-- Chart output renders here -->
+        <div id="cr-chart-result"></div>
+
+    </div>
+
+    <!-- ── BOTTOM NAVIGATION ──────────────────────────── -->
+    <nav id="bottom-nav" aria-label="Main navigation">
+        <!-- Left tabs -->
+        <div class="nav-left-group">
+            <button class="nav-tab-btn active" id="nav-home" onclick="switchTab('home')">
+                <span class="tab-icon">🏠</span>
+                <span class="tab-label">Home</span>
             </button>
-            <!-- Right tabs -->
-            <div class="nav-right-group">
-                <button class="nav-tab-btn" id="nav-forensics" onclick="switchTab('forensics')">
-                    <span class="tab-icon">💀</span>
-                    <span class="tab-label">Forensics</span>
-                </button>
-                <button class="nav-tab-btn" id="nav-more" onclick="openAccountSheet()">
-                    <span class="tab-icon">⚙️</span>
-                    <span class="tab-label">Account</span>
-                </button>
-            </div>
-        </nav>
+            <button class="nav-tab-btn" id="nav-profiles" onclick="switchTab('profiles')">
+                <span class="tab-icon">👥</span>
+                <span class="tab-label">Profiles</span>
+            </button>
+        </div>
+        <!-- Center + button -->
+        <button id="add-person-nav-btn" onclick="openAddPersonModal()" aria-label="Add person">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+                stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+        </button>
+        <!-- Right tabs -->
+        <div class="nav-right-group">
+            <button class="nav-tab-btn" id="nav-forensics" onclick="switchTab('forensics')">
+                <span class="tab-icon">💀</span>
+                <span class="tab-label">Forensics</span>
+            </button>
+            <button class="nav-tab-btn" id="nav-more" onclick="openAccountSheet()">
+                <span class="tab-icon">⚙️</span>
+                <span class="tab-label">Account</span>
+            </button>
+        </div>
+    </nav>
 
     </div><!-- /app-shell -->
 
@@ -632,7 +657,8 @@
                 <div class="fn-modal__header">
                     <span class="fn-modal__icon" aria-hidden="true">🧠</span>
                     <h3 class="fn-modal__title" id="mm-modal-title">My Mind's Default Mode</h3>
-                    <p class="fn-modal__sub">Enter your first name and day of birth to reveal your <strong>Mind's Default Mode</strong>.</p>
+                    <p class="fn-modal__sub">Enter your first name and day of birth to reveal your <strong>Mind's
+                            Default Mode</strong>.</p>
                 </div>
                 <div class="fn-modal__body">
                     <div class="ye-name-row">
@@ -647,8 +673,7 @@
                         <div class="fn-field-wrap">
                             <label class="fn-label">Day of Birth <span
                                     style="color:rgba(var(--blue-rgb),.7)">*</span></label>
-                            <input type="number" id="mm-day" class="fn-input" placeholder="e.g. 15" min="1"
-                                max="31" />
+                            <input type="number" id="mm-day" class="fn-input" placeholder="e.g. 15" min="1" max="31" />
                         </div>
                     </div>
                     <span id="mm-input-error" class="fn-error" role="alert" aria-live="polite"></span>
@@ -706,7 +731,9 @@
     <div class="auth-overlay" id="auth-overlay" role="dialog" aria-modal="true" aria-labelledby="auth-title">
         <div class="auth-modal">
             <button class="auth-modal__close" onclick="closeAuthModal()" aria-label="Close">
-                <svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+                    <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                </svg>
             </button>
             <div class="auth-logo">✦</div>
             <h2 class="auth-title" id="auth-title">Vibrational Identity</h2>
@@ -723,11 +750,13 @@
             <form id="auth-login-form" onsubmit="handleLogin(event)">
                 <div class="auth-form-group">
                     <label class="auth-label" for="login-email">Email Address</label>
-                    <input class="auth-input" id="login-email" type="email" placeholder="you@example.com" autocomplete="email" required />
+                    <input class="auth-input" id="login-email" type="email" placeholder="you@example.com"
+                        autocomplete="email" required />
                 </div>
                 <div class="auth-form-group">
                     <label class="auth-label" for="login-password">Password</label>
-                    <input class="auth-input" id="login-password" type="password" placeholder="Your password" autocomplete="current-password" required />
+                    <input class="auth-input" id="login-password" type="password" placeholder="Your password"
+                        autocomplete="current-password" required />
                 </div>
                 <button class="auth-submit-btn" id="login-submit-btn" type="submit">Sign In</button>
             </form>
@@ -735,15 +764,18 @@
             <form id="auth-register-form" style="display:none" onsubmit="handleRegister(event)">
                 <div class="auth-form-group">
                     <label class="auth-label" for="register-email">Email Address</label>
-                    <input class="auth-input" id="register-email" type="email" placeholder="you@example.com" autocomplete="email" required />
+                    <input class="auth-input" id="register-email" type="email" placeholder="you@example.com"
+                        autocomplete="email" required />
                 </div>
                 <div class="auth-form-group">
                     <label class="auth-label" for="register-password">Password</label>
-                    <input class="auth-input" id="register-password" type="password" placeholder="Min. 6 characters" autocomplete="new-password" required />
+                    <input class="auth-input" id="register-password" type="password" placeholder="Min. 6 characters"
+                        autocomplete="new-password" required />
                 </div>
                 <div class="auth-form-group">
                     <label class="auth-label" for="register-confirm">Confirm Password</label>
-                    <input class="auth-input" id="register-confirm" type="password" placeholder="Repeat password" autocomplete="new-password" required />
+                    <input class="auth-input" id="register-confirm" type="password" placeholder="Repeat password"
+                        autocomplete="new-password" required />
                 </div>
                 <button class="auth-submit-btn" id="register-submit-btn" type="submit">Create Account</button>
             </form>
@@ -754,13 +786,17 @@
     <div class="unlock-overlay" id="unlock-overlay" role="dialog" aria-modal="true" aria-label="Enter unlock code">
         <div class="unlock-modal">
             <button class="unlock-close-btn" onclick="closeUnlockModal()" aria-label="Close">
-                <svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+                    <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                </svg>
             </button>
             <span class="unlock-icon">🔑</span>
             <h2 class="unlock-title">Unlock Full Access</h2>
-            <p class="unlock-sub">Enter your unlock code to access all monthly guidance, forensic charts, and premium descriptions. Your access is saved permanently to your account.</p>
+            <p class="unlock-sub">Enter your unlock code to access all monthly guidance, forensic charts, and premium
+                descriptions. Your access is saved permanently to your account.</p>
             <div class="unlock-input-row">
-                <input class="unlock-code-input" id="unlock-code-input" type="text" placeholder="Enter code…" maxlength="20" />
+                <input class="unlock-code-input" id="unlock-code-input" type="text" placeholder="Enter code…"
+                    maxlength="20" />
                 <button class="unlock-submit-btn" id="unlock-submit-btn" onclick="handleUnlockSubmit()">Unlock</button>
             </div>
             <div class="unlock-error" id="unlock-error"></div>
@@ -788,7 +824,9 @@
         <div class="sidebar-header">
             <div class="sidebar-logo">✦</div>
             <button class="sidebar-close-btn" onclick="closeSidebar()" aria-label="Close sidebar">
-                <svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+                    <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                </svg>
             </button>
         </div>
         <div class="sidebar-content">
@@ -822,24 +860,30 @@
         <div class="add-person-sheet">
             <div class="add-person-handle"></div>
             <button class="add-person-close" onclick="closeAddPersonModal()" aria-label="Close">
-                <svg width="14" height="14" viewBox="0 0 20 20" fill="none"><path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <svg width="14" height="14" viewBox="0 0 20 20" fill="none">
+                    <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                </svg>
             </button>
             <div class="add-person-title">Add a Person</div>
-            <div class="add-person-sub">Enter their details to save their numerological profile and access their insights anytime.</div>
+            <div class="add-person-sub">Enter their details to save their numerological profile and access their
+                insights anytime.</div>
             <div class="add-person-name-row">
                 <div class="add-person-field flex-2">
                     <label class="add-person-label" for="ap-first-name">First Name *</label>
-                    <input class="add-person-input" id="ap-first-name" type="text" placeholder="e.g. Sarah" maxlength="40" autocomplete="off" />
+                    <input class="add-person-input" id="ap-first-name" type="text" placeholder="e.g. Sarah"
+                        maxlength="40" autocomplete="off" />
                 </div>
                 <div class="add-person-field">
                     <label class="add-person-label" for="ap-middle-name">Middle</label>
-                    <input class="add-person-input" id="ap-middle-name" type="text" placeholder="(optional)" maxlength="40" autocomplete="off" />
+                    <input class="add-person-input" id="ap-middle-name" type="text" placeholder="(optional)"
+                        maxlength="40" autocomplete="off" />
                 </div>
             </div>
             <div class="add-person-name-row">
                 <div class="add-person-field flex-2">
                     <label class="add-person-label" for="ap-last-name">Last Name</label>
-                    <input class="add-person-input" id="ap-last-name" type="text" placeholder="e.g. Johnson" maxlength="40" autocomplete="off" />
+                    <input class="add-person-input" id="ap-last-name" type="text" placeholder="e.g. Johnson"
+                        maxlength="40" autocomplete="off" />
                 </div>
                 <div class="add-person-field flex-2">
                     <label class="add-person-label" for="ap-dob">Date of Birth *</label>
@@ -847,7 +891,8 @@
                 </div>
             </div>
             <div class="add-person-error" id="add-person-error"></div>
-            <button class="add-person-submit" id="ap-submit-btn" onclick="submitAddPerson()">Add to My Profiles ✦</button>
+            <button class="add-person-submit" id="ap-submit-btn" onclick="submitAddPerson()">Add to My Profiles
+                ✦</button>
         </div>
     </div>
 
@@ -959,4 +1004,3 @@
 </body>
 
 </html>
-```

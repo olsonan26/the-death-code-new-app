@@ -46,7 +46,41 @@ function showSplash() {
 }
 function splashCreateAccount() { showAuthModal('register'); }
 function splashSignIn()        { showAuthModal('login'); }
-function splashGuestMode()     { hideSplash(); }
+function splashGuestMode()     { showAuthModal('login'); }
+
+async function getActiveUser() {
+  if (currentUser) return currentUser;
+  const { data, error } = await sb.auth.getSession();
+  if (error) {
+    console.error('[getActiveUser] Session lookup failed:', error);
+    return null;
+  }
+  const sessionUser = data?.session?.user ?? null;
+  if (sessionUser) currentUser = sessionUser;
+  return sessionUser;
+}
+
+async function refreshProfilesCache() {
+  if (typeof loadSavedProfiles === 'function') {
+    await loadSavedProfiles();
+    return;
+  }
+  const activeUser = await getActiveUser();
+  if (!activeUser) {
+    savedProfiles = [];
+    return;
+  }
+  const { data, error } = await sb
+    .from('saved_profiles')
+    .select('*')
+    .eq('user_id', activeUser.id)
+    .order('created_at', { ascending: false });
+  if (error) {
+    console.error('[refreshProfilesCache] Failed to reload profiles:', error);
+    return;
+  }
+  savedProfiles = data || [];
+}
 
 /* ─────────────────────────────────────────────────────────────
    FORM SUBMIT — calls App.handleFormSubmit() from script.js
@@ -292,7 +326,8 @@ function closeAddPersonModal() {
 
 async function submitAddPerson() {
   // Re-check login state first (before disabling button)
-  if (!currentUser) { closeAddPersonModal(); showAuthModal('login'); return; }
+  const activeUser = await getActiveUser();
+  if (!activeUser) { closeAddPersonModal(); showAuthModal('login'); return; }
 
   const fn    = document.getElementById('ap-first-name')?.value.trim() || '';
   const mn    = document.getElementById('ap-middle-name')?.value.trim() || '';
@@ -328,7 +363,7 @@ async function submitAddPerson() {
     }
 
     const { data, error } = await sb.from('saved_profiles').insert({
-      user_id:      currentUser.id,
+      user_id:      activeUser.id,
       profile_name: profileName,
       first_name:   fn,
       middle_name:  mn,
@@ -344,8 +379,7 @@ async function submitAddPerson() {
       return;
     }
 
-    if (!savedProfiles) window.savedProfiles = [];
-    savedProfiles.unshift(data);
+    await refreshProfilesCache();
     closeAddPersonModal();
     showToast(`✦ ${profileName} added!`);
     switchTab('profiles');
@@ -372,7 +406,8 @@ function computePY(dobStr) {
    SAVE CURRENT PROFILE (from home results) — hardened version
 ───────────────────────────────────────────────────────────── */
 async function saveCurrentProfile() {
-  if (!currentUser) { showAuthModal('login'); return; }
+  const activeUser = await getActiveUser();
+  if (!activeUser) { showAuthModal('login'); return; }
 
   const fn    = document.getElementById('firstName')?.value.trim() || '';
   const mn    = document.getElementById('middleName')?.value.trim() || '';
@@ -391,9 +426,9 @@ async function saveCurrentProfile() {
   if (btn) { btn.disabled = true; btn.innerHTML = '⏳ Saving…'; }
 
   try {
-    console.log('[saveCurrentProfile] Saving:', { fn, ln, dob, pyNum, userId: currentUser?.id });
+    console.log('[saveCurrentProfile] Saving:', { fn, ln, dob, pyNum, userId: activeUser?.id });
     const { data, error } = await sb.from('saved_profiles').insert({
-      user_id:      currentUser.id,
+      user_id:      activeUser.id,
       profile_name: profileName,
       first_name:   fn,
       middle_name:  mn || '',
@@ -407,8 +442,7 @@ async function saveCurrentProfile() {
       throw error;
     }
     console.log('[saveCurrentProfile] Success:', data);
-    if (!savedProfiles) window.savedProfiles = [];
-    savedProfiles.unshift(data);
+    await refreshProfilesCache();
     showToast(`✦ ${profileName} saved to Profiles!`);
     if (btn) { btn.classList.add('saved'); btn.innerHTML = '✅ Saved to Profiles'; btn.disabled = false; }
   } catch(e) {
@@ -666,7 +700,10 @@ function closeAccountSheet() {
 
 function signOutAndShowSplash() {
   closeAccountSheet();
-  signOut().then(() => showSplash());
+  signOut().then(() => {
+    showSplash();
+    showAuthModal('login');
+  });
 }
 
 /* ─────────────────────────────────────────────────────────────
@@ -685,6 +722,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (session && session.user) {
       // User just logged in or session restored → hide splash
       hideSplash();
+      closeAuthModal();
       // Wait for auth-system.js to finish loading userSettings (it also has
       // an onAuthStateChange listener that runs before ours since it was
       // registered first). Poll briefly until userSettings is populated.
@@ -704,6 +742,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }, 100);
     } else if (event === 'SIGNED_OUT') {
       showSplash();
+      showAuthModal('login');
       // Clear local caches
       window.savedProfiles = [];
     }
@@ -714,6 +753,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (data?.session) {
       // Already logged in — hide splash immediately
       hideSplash();
+      closeAuthModal();
       // userSettings is loaded by auth-system.js's onAuthStateChange listener
       // which fires before this .then(). But it's async so we wait for it.
       let attempts = 0;
@@ -729,8 +769,10 @@ document.addEventListener('DOMContentLoaded', () => {
           refreshHomeDashboard();
         }
       }, 100);
+    } else {
+      showSplash();
+      showAuthModal('login');
     }
-    // If no session: splash stays visible (it's the default state)
   });
 
   // Backdrop clicks to close overlays

@@ -1,1 +1,1 @@
-const MM_DESCRIPTIONS = {};\n
+const MM_DESCRIPTIONS = {};

@@ -741,12 +741,9 @@ const DOM = {
   pyYear: document.getElementById('py-year'),
   typewriterText: document.getElementById('typewriter-text'),
   twCursor: document.getElementById('tw-cursor'),
-  salesSection: document.getElementById('sales-section'),
-  servicesSection: document.getElementById('services-section'),
   monthlyAccordion: document.getElementById('monthly-accordion'),
   monthlyList: document.getElementById('monthly-list'),
   restartBtn: document.getElementById('restart-btn'),
-  qrImg: document.getElementById('qr-img'),
   footerYear: document.getElementById('footer-year'),
   threadDraw: document.querySelector('.thread-draw'),
 };
@@ -961,6 +958,12 @@ function runLoadingSequence(onDone) {
    CARD TRANSITION HELPERS
    ───────────────────────────────────────────────────────── */
 function hideCard(card, cb) {
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (prefersReduced) {
+    card.classList.add('hidden');
+    if (cb) cb();
+    return;
+  }
   card.classList.add('card-exit');
   card.addEventListener('animationend', () => {
     card.classList.add('hidden');
@@ -970,7 +973,9 @@ function hideCard(card, cb) {
 }
 
 function showCard(card) {
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   card.classList.remove('hidden');
+  if (prefersReduced) return;
   card.classList.add('card-enter');
   card.addEventListener('animationend', () => {
     card.classList.remove('card-enter');
@@ -1088,15 +1093,9 @@ const App = {
     DOM.typewriterText.innerHTML = '';
     DOM.twCursor.classList.remove('hidden-cursor');
 
-    // Reset sales section
-    DOM.salesSection.classList.add('hidden');
-
-    // Reset services section
-    DOM.servicesSection.classList.add('hidden');
-
     // Reset monthly accordion
-    DOM.monthlyAccordion.classList.add('hidden');
-    DOM.monthlyList.innerHTML = '';
+    if (DOM.monthlyAccordion) DOM.monthlyAccordion.classList.add('hidden');
+    if (DOM.monthlyList) DOM.monthlyList.innerHTML = '';
 
     hideCard(DOM.cardLoading, () => {
       showCard(DOM.cardResults);
@@ -1122,16 +1121,8 @@ const App = {
   },
 
   revealSales() {
-    generateQR(SQUARE_PAYMENT_LINK_URL);
-    DOM.salesSection.classList.remove('hidden');
-    // After sales, reveal services
-    setTimeout(() => {
-      DOM.servicesSection.classList.remove('hidden');
-    }, 600);
-    // Scroll into view smoothly
-    setTimeout(() => {
-      DOM.salesSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }, 100);
+    // Sales/QR section removed as it's missing from HTML
+    console.log('Results fully revealed.');
   },
 
   showForm() {
