@@ -155,6 +155,17 @@ function getSavedProfilesSnapshot() {
   }
 }
 
+function buildLocalSavedProfile(profile) {
+  const localId = (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function')
+    ? crypto.randomUUID()
+    : `local-${Date.now()}`;
+  return {
+    id: `local-${localId}`,
+    created_at: new Date().toISOString(),
+    ...profile
+  };
+}
+
 /* ─────────────────────────────────────────────────────────────
    FORM SUBMIT — calls App.handleFormSubmit() from script.js
    Then shows the results CHOICE SCREEN instead of raw output.
@@ -490,6 +501,21 @@ async function submitAddPerson() {
 
     if (error) {
       console.error('Save profile error:', error);
+      const localProfile = buildLocalSavedProfile({
+        user_id: activeUser.id,
+        profile_name: profileName,
+        first_name: fn,
+        middle_name: mn,
+        last_name: ln,
+        dob,
+        profile_data: { py_number: pyNum },
+        save_status: 'local_only'
+      });
+      upsertSavedProfileLocally(localProfile);
+      closeAddPersonModal();
+      showToast(`âœ¦ ${profileName} saved on this device. Supabase sync failed.`, 'error');
+      switchTab('profiles');
+      return;
       if (errEl) errEl.textContent = `Could not save: ${error.message}`;
       if (btn) { btn.disabled = false; btn.textContent = 'Add to My Profiles ✦'; }
       return;
@@ -502,6 +528,21 @@ async function submitAddPerson() {
 
   } catch(err) {
     console.error('submitAddPerson error:', err);
+    const localProfile = buildLocalSavedProfile({
+      user_id: activeUser.id,
+      profile_name: [fn, mn, ln].filter(Boolean).join(' '),
+      first_name: fn,
+      middle_name: mn,
+      last_name: ln,
+      dob,
+      profile_data: { py_number: computePY(dob) },
+      save_status: 'local_only'
+    });
+    upsertSavedProfileLocally(localProfile);
+    closeAddPersonModal();
+    showToast(`âœ¦ ${localProfile.profile_name} saved on this device. ${getSaveErrorMessage(err, 'Supabase sync failed.')}`, 'error');
+    switchTab('profiles');
+    return;
     if (errEl) errEl.textContent = `Error: ${getSaveErrorMessage(err, 'Could not save. Please try again.')}`;
     if (btn) { btn.disabled = false; btn.textContent = 'Add to My Profiles ✦'; }
   }
@@ -554,7 +595,7 @@ async function saveCurrentProfile() {
     }, 'Saving current profile');
 
     if (error) {
-      console.error('[saveCurrentProfile] Supabase error:', error);
+    console.error('[saveCurrentProfile] Supabase error:', error);
       throw error;
     }
     console.log('[saveCurrentProfile] Success:', data);
@@ -563,6 +604,20 @@ async function saveCurrentProfile() {
     if (btn) { btn.classList.add('saved'); btn.innerHTML = '✅ Saved to Profiles'; btn.disabled = false; }
   } catch(e) {
     console.error('[saveCurrentProfile] catch:', e);
+    const localProfile = buildLocalSavedProfile({
+      user_id: activeUser.id,
+      profile_name: profileName,
+      first_name: fn,
+      middle_name: mn || '',
+      last_name: ln || '',
+      dob,
+      profile_data: { py_number: pyNum },
+      save_status: 'local_only'
+    });
+    upsertSavedProfileLocally(localProfile);
+    showToast(`âœ¦ ${profileName} saved on this device. ${getSaveErrorMessage(e, 'Supabase sync failed.')}`, 'error');
+    if (btn) { btn.classList.add('saved'); btn.innerHTML = 'âœ… Saved on This Device'; btn.disabled = false; }
+    return;
     showToast(`Could not save: ${getSaveErrorMessage(e, 'unknown error')}`, 'error');
     if (btn) { btn.disabled = false; btn.innerHTML = '💾 Save to Profiles'; }
   }

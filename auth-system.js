@@ -71,7 +71,11 @@ async function loadSavedProfiles() {
     console.error('[loadSavedProfiles] Failed:', error);
     showToast(`Could not load saved profiles: ${error.message}`, 'error');
   }
-  savedProfiles = data || [];
+  const localProfiles = typeof getSavedProfilesSnapshot === 'function' ? getSavedProfilesSnapshot() : [];
+  savedProfiles = (data && data.length > 0) ? data : localProfiles;
+  if (savedProfiles.length > 0 && typeof persistSavedProfilesSnapshot === 'function') {
+    persistSavedProfilesSnapshot();
+  }
   renderSavedProfiles();
 }
 
