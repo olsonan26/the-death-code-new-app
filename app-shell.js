@@ -90,6 +90,23 @@ async function insertSavedProfile(profile, actionLabel = 'Saving profile') {
   );
 }
 
+function getSaveErrorMessage(err, fallback) {
+  const base = err?.message || fallback;
+  if (window.location.protocol === 'file:' && /timed out/i.test(base)) {
+    return 'Saving timed out. This usually happens when the app is opened with file:// instead of a local web server.';
+  }
+  return base;
+}
+
+function normalizeDateForInput(value) {
+  if (!value) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const match = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!match) return value;
+  const [, month, day, year] = match;
+  return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+}
+
 /* ─────────────────────────────────────────────────────────────
    FORM SUBMIT — calls App.handleFormSubmit() from script.js
    Then shows the results CHOICE SCREEN instead of raw output.
@@ -227,7 +244,7 @@ async function saveUserOwnProfile() {
   const fn    = document.getElementById('firstName')?.value.trim()  || '';
   const mn    = document.getElementById('middleName')?.value.trim() || '';
   const ln    = document.getElementById('lastName')?.value.trim()   || '';
-  const dob   = document.getElementById('dob')?.value               || '';
+  const dob   = normalizeDateForInput(document.getElementById('dob')?.value || '');
   const email = document.getElementById('email')?.value.trim()      || '';
 
   if (!fn || !dob) return;
@@ -258,7 +275,7 @@ function autoLoadUserProfile() {
   const fn  = userSettings.own_first_name  || '';
   const mn  = userSettings.own_middle_name || '';
   const ln  = userSettings.own_last_name   || '';
-  const dob = userSettings.own_dob         || '';
+  const dob = normalizeDateForInput(userSettings.own_dob || '');
 
   if (!fn || !dob) return; // first-time user — nothing saved yet
 
@@ -286,6 +303,16 @@ function autoLoadUserProfile() {
       setTimeout(saveUserOwnProfile, 2000);
     }
   }, 600);
+}
+
+function routeLoggedInUser() {
+  const hasOwnProfile = !!(userSettings?.own_first_name && userSettings?.own_dob);
+  if (savedProfiles && savedProfiles.length > 0) {
+    switchTab('profiles');
+    return;
+  }
+  switchTab('home');
+  if (hasOwnProfile) autoLoadUserProfile();
 }
 
 /* ─────────────────────────────────────────────────────────────
@@ -393,7 +420,7 @@ async function submitAddPerson() {
 
   } catch(err) {
     console.error('submitAddPerson error:', err);
-    if (errEl) errEl.textContent = `Error: ${err.message || 'Could not save. Please try again.'}`;
+    if (errEl) errEl.textContent = `Error: ${getSaveErrorMessage(err, 'Could not save. Please try again.')}`;
     if (btn) { btn.disabled = false; btn.textContent = 'Add to My Profiles ✦'; }
   }
 }
@@ -454,7 +481,7 @@ async function saveCurrentProfile() {
     if (btn) { btn.classList.add('saved'); btn.innerHTML = '✅ Saved to Profiles'; btn.disabled = false; }
   } catch(e) {
     console.error('[saveCurrentProfile] catch:', e);
-    showToast(`Could not save: ${e.message || 'unknown error'}`, 'error');
+    showToast(`Could not save: ${getSaveErrorMessage(e, 'unknown error')}`, 'error');
     if (btn) { btn.disabled = false; btn.innerHTML = '💾 Save to Profiles'; }
   }
 }
@@ -729,7 +756,7 @@ document.addEventListener('DOMContentLoaded', () => {
         attempts++;
         if (typeof userSettings !== 'undefined' && userSettings !== null) {
           clearInterval(waitForSettings);
-          autoLoadUserProfile();
+          routeLoggedInUser();
           refreshHomeDashboard();
           if (activeTab === 'profiles') renderProfilesPanel();
         } else if (attempts > 30) {
@@ -759,7 +786,7 @@ document.addEventListener('DOMContentLoaded', () => {
         attempts++;
         if (typeof userSettings !== 'undefined' && userSettings !== null) {
           clearInterval(waitForSettings);
-          autoLoadUserProfile();
+          routeLoggedInUser();
           refreshHomeDashboard();
         } else if (attempts > 40) {
           // Fallback after ~4 seconds
