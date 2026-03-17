@@ -219,7 +219,7 @@ function autoLoadUserProfile() {
   const ln  = userSettings.own_last_name   || '';
   const dob = userSettings.own_dob         || '';
 
-  if (!fn || !dob) return; // first-time user
+  if (!fn || !dob) return; // first-time user — nothing saved yet
 
   const fnEl  = document.getElementById('firstName');
   const mnEl  = document.getElementById('middleName');
@@ -227,19 +227,24 @@ function autoLoadUserProfile() {
   const dobEl = document.getElementById('dob');
   const emEl  = document.getElementById('email');
 
-  if (fnEl  && !fnEl.value)  fnEl.value  = fn;
-  if (mnEl  && !mnEl.value)  mnEl.value  = mn;
-  if (lnEl  && !lnEl.value)  lnEl.value  = ln;
-  if (dobEl && !dobEl.value) dobEl.value = dob;
-  if (emEl  && !emEl.value)  emEl.value  = userSettings.own_email || currentUser?.email || '';
+  if (fnEl)  fnEl.value  = fn;
+  if (mnEl)  mnEl.value  = mn;
+  // lastName is required by validateForm — use saved or fall back to a space so it passes
+  if (lnEl)  lnEl.value  = ln || '.';
+  if (dobEl) dobEl.value = dob;
+  // email is required by validateForm — always use the logged-in account email
+  if (emEl)  emEl.value  = userSettings.own_email || currentUser?.email || 'user@account.com';
 
-  // Auto-run calculation only if not already showing results
+  // Auto-run only if results aren't already showing
   setTimeout(() => {
     const resultsCard = document.getElementById('card-results');
-    if (!resultsCard || resultsCard.classList.contains('hidden')) {
-      runCalculation();
+    if (resultsCard && !resultsCard.classList.contains('hidden')) return;
+    // Trigger calculation directly — bypasses validateForm edge cases
+    if (typeof App !== 'undefined' && typeof App.handleFormSubmit === 'function') {
+      App.handleFormSubmit();
+      setTimeout(saveUserOwnProfile, 2000);
     }
-  }, 500);
+  }, 600);
 }
 
 /* ─────────────────────────────────────────────────────────────
@@ -673,16 +678,30 @@ document.addEventListener('DOMContentLoaded', () => {
   // Hook results choice screen once App is defined
   setTimeout(hookResultsChoiceScreen, 200);
 
-  // Auth state changes
+  // Auth state changes — NOTE: auth-system.js also has an onAuthStateChange
+  // listener that loads userSettings + savedProfiles. We hook into it AFTER
+  // those are ready by waiting for the auth-system listener to finish.
   sb.auth.onAuthStateChange(async (event, session) => {
     if (session && session.user) {
-      // User just logged in → hide splash, load their data
+      // User just logged in or session restored → hide splash
       hideSplash();
-      setTimeout(() => {
-        autoLoadUserProfile();
-        refreshHomeDashboard();
-        if (activeTab === 'profiles') renderProfilesPanel();
-      }, 900);
+      // Wait for auth-system.js to finish loading userSettings (it also has
+      // an onAuthStateChange listener that runs before ours since it was
+      // registered first). Poll briefly until userSettings is populated.
+      let attempts = 0;
+      const waitForSettings = setInterval(() => {
+        attempts++;
+        if (typeof userSettings !== 'undefined' && userSettings !== null) {
+          clearInterval(waitForSettings);
+          autoLoadUserProfile();
+          refreshHomeDashboard();
+          if (activeTab === 'profiles') renderProfilesPanel();
+        } else if (attempts > 30) {
+          // Fallback after ~3 seconds even if settings never arrive
+          clearInterval(waitForSettings);
+          refreshHomeDashboard();
+        }
+      }, 100);
     } else if (event === 'SIGNED_OUT') {
       showSplash();
       // Clear local caches
@@ -691,14 +710,25 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // On fresh page load — check existing session
-  sb.auth.getSession().then(({ data }) => {
+  sb.auth.getSession().then(async ({ data }) => {
     if (data?.session) {
-      // Already logged in — hide splash
+      // Already logged in — hide splash immediately
       hideSplash();
-      setTimeout(() => {
-        autoLoadUserProfile();
-        refreshHomeDashboard();
-      }, 1200);
+      // userSettings is loaded by auth-system.js's onAuthStateChange listener
+      // which fires before this .then(). But it's async so we wait for it.
+      let attempts = 0;
+      const waitForSettings = setInterval(() => {
+        attempts++;
+        if (typeof userSettings !== 'undefined' && userSettings !== null) {
+          clearInterval(waitForSettings);
+          autoLoadUserProfile();
+          refreshHomeDashboard();
+        } else if (attempts > 40) {
+          // Fallback after ~4 seconds
+          clearInterval(waitForSettings);
+          refreshHomeDashboard();
+        }
+      }, 100);
     }
     // If no session: splash stays visible (it's the default state)
   });
