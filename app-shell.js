@@ -80,6 +80,7 @@ async function refreshProfilesCache() {
     return;
   }
   savedProfiles = data || [];
+  persistSavedProfilesSnapshot();
 }
 
 async function insertSavedProfile(profile, actionLabel = 'Saving profile') {
@@ -105,6 +106,53 @@ function normalizeDateForInput(value) {
   if (!match) return value;
   const [, month, day, year] = match;
   return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+}
+
+function getOwnProfileStorageKey() {
+  return currentUser ? `vi-own-profile:${currentUser.id}` : null;
+}
+
+function persistOwnProfileSnapshot(profile) {
+  const key = getOwnProfileStorageKey();
+  if (!key) return;
+  try {
+    localStorage.setItem(key, JSON.stringify(profile));
+  } catch {}
+}
+
+function getOwnProfileSnapshot() {
+  const key = getOwnProfileStorageKey();
+  if (!key) return null;
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function getSavedProfilesStorageKey() {
+  return currentUser ? `vi-saved-profiles:${currentUser.id}` : null;
+}
+
+function persistSavedProfilesSnapshot() {
+  const key = getSavedProfilesStorageKey();
+  if (!key) return;
+  try {
+    localStorage.setItem(key, JSON.stringify(savedProfiles || []));
+  } catch {}
+}
+
+function getSavedProfilesSnapshot() {
+  const key = getSavedProfilesStorageKey();
+  if (!key) return [];
+  try {
+    const raw = localStorage.getItem(key);
+    const data = raw ? JSON.parse(raw) : [];
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
 }
 
 /* ─────────────────────────────────────────────────────────────
@@ -204,6 +252,7 @@ function upsertSavedProfileLocally(profile) {
   if (idx >= 0) list[idx] = profile;
   else list.unshift(profile);
   savedProfiles = list;
+  persistSavedProfilesSnapshot();
   if (typeof renderSavedProfiles === 'function') renderSavedProfiles();
 }
 
@@ -264,8 +313,16 @@ async function saveUserOwnProfile() {
 
   if (!fn || !dob) return;
 
+  persistOwnProfileSnapshot({
+    own_first_name: fn,
+    own_middle_name: mn,
+    own_last_name: ln,
+    own_dob: dob,
+    own_email: email
+  });
+
   try {
-    const { error } = await sb.from('user_settings').upsert({
+    const { error } = await withTimeout(sb.from('user_settings').upsert({
       id:              currentUser.id,
       email:           currentUser.email,
       own_first_name:  fn,
@@ -273,24 +330,29 @@ async function saveUserOwnProfile() {
       own_last_name:   ln,
       own_dob:         dob,
       own_email:       email
-    }, { onConflict: 'id' });
+    }, { onConflict: 'id' }), 12000, 'Saving your profile');
 
     if (!error && userSettings) {
       userSettings.own_first_name  = fn;
       userSettings.own_middle_name = mn;
       userSettings.own_last_name   = ln;
       userSettings.own_dob         = dob;
+      userSettings.own_email       = email;
       refreshHomeDashboard();
     }
-  } catch (e) { /* silent */ }
+  } catch (e) {
+    console.error('[saveUserOwnProfile] Failed:', e);
+  }
 }
 
 function autoLoadUserProfile() {
-  if (!userSettings) return;
-  const fn  = userSettings.own_first_name  || '';
-  const mn  = userSettings.own_middle_name || '';
-  const ln  = userSettings.own_last_name   || '';
-  const dob = normalizeDateForInput(userSettings.own_dob || '');
+  const snapshot = getOwnProfileSnapshot() || {};
+  const source = { ...snapshot, ...(userSettings || {}) };
+  if (!source) return;
+  const fn  = source.own_first_name  || '';
+  const mn  = source.own_middle_name || '';
+  const ln  = source.own_last_name   || '';
+  const dob = normalizeDateForInput(source.own_dob || '');
 
   if (!fn || !dob) return; // first-time user — nothing saved yet
 
@@ -306,7 +368,7 @@ function autoLoadUserProfile() {
   if (lnEl)  lnEl.value  = ln || '.';
   if (dobEl) dobEl.value = dob;
   // email is required by validateForm — always use the logged-in account email
-  if (emEl)  emEl.value  = userSettings.own_email || currentUser?.email || 'user@account.com';
+  if (emEl)  emEl.value  = source.own_email || currentUser?.email || 'user@account.com';
 
   // Auto-run only if results aren't already showing
   setTimeout(() => {
@@ -322,7 +384,15 @@ function autoLoadUserProfile() {
 }
 
 function routeLoggedInUser() {
-  const hasOwnProfile = !!(userSettings?.own_first_name && userSettings?.own_dob);
+  const ownProfile = { ...(getOwnProfileSnapshot() || {}), ...(userSettings || {}) };
+  const hasOwnProfile = !!(ownProfile?.own_first_name && ownProfile?.own_dob);
+  if ((!savedProfiles || savedProfiles.length === 0) && currentUser) {
+    const cachedProfiles = getSavedProfilesSnapshot();
+    if (cachedProfiles.length > 0) {
+      savedProfiles = cachedProfiles;
+      renderSavedProfiles();
+    }
+  }
   switchTab('home');
   if (hasOwnProfile) autoLoadUserProfile();
 }
