@@ -131,6 +131,7 @@ function runCalculation() {
 // Hook into App.showResults to intercept after the loading animation
 // We patch showResults to call our choice screen after setting data.
 let _resultsIntercepted = false;
+let _suppressResultsChoiceOnce = false;
 
 function hookResultsChoiceScreen() {
   if (_resultsIntercepted || typeof App === 'undefined') return;
@@ -141,6 +142,11 @@ function hookResultsChoiceScreen() {
     // Run original (populates py number etc.)
     orig();
     // After cards animate in, overlay choice screen if elements exist
+    if (_suppressResultsChoiceOnce) {
+      _suppressResultsChoiceOnce = false;
+      closeResultsChoice();
+      return;
+    }
     setTimeout(showResultsChoiceScreen, 100);
   };
 }
@@ -190,6 +196,15 @@ function showResultsChoiceScreen() {
 
 function closeResultsChoice() {
   document.getElementById('results-choice-overlay')?.classList.remove('visible');
+}
+
+function upsertSavedProfileLocally(profile) {
+  const list = Array.isArray(savedProfiles) ? savedProfiles.slice() : [];
+  const idx = list.findIndex(p => p.id === profile.id);
+  if (idx >= 0) list[idx] = profile;
+  else list.unshift(profile);
+  savedProfiles = list;
+  if (typeof renderSavedProfiles === 'function') renderSavedProfiles();
 }
 
 function openResultSection(sectionId) {
@@ -299,6 +314,7 @@ function autoLoadUserProfile() {
     if (resultsCard && !resultsCard.classList.contains('hidden')) return;
     // Trigger calculation directly — bypasses validateForm edge cases
     if (typeof App !== 'undefined' && typeof App.handleFormSubmit === 'function') {
+      _suppressResultsChoiceOnce = true;
       App.handleFormSubmit();
       setTimeout(saveUserOwnProfile, 2000);
     }
@@ -307,10 +323,6 @@ function autoLoadUserProfile() {
 
 function routeLoggedInUser() {
   const hasOwnProfile = !!(userSettings?.own_first_name && userSettings?.own_dob);
-  if (savedProfiles && savedProfiles.length > 0) {
-    switchTab('profiles');
-    return;
-  }
   switchTab('home');
   if (hasOwnProfile) autoLoadUserProfile();
 }
@@ -413,7 +425,7 @@ async function submitAddPerson() {
       return;
     }
 
-    await refreshProfilesCache();
+    upsertSavedProfileLocally(data);
     closeAddPersonModal();
     showToast(`✦ ${profileName} added!`);
     switchTab('profiles');
@@ -476,7 +488,7 @@ async function saveCurrentProfile() {
       throw error;
     }
     console.log('[saveCurrentProfile] Success:', data);
-    await refreshProfilesCache();
+    upsertSavedProfileLocally(data);
     showToast(`✦ ${profileName} saved to Profiles!`);
     if (btn) { btn.classList.add('saved'); btn.innerHTML = '✅ Saved to Profiles'; btn.disabled = false; }
   } catch(e) {
