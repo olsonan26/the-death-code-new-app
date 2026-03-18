@@ -838,6 +838,7 @@ a {
   max-height: 480px;
   overflow-y: auto;
   padding-right: var(--s2);
+  text-align: left;
   scrollbar-width: thin;
   scrollbar-color: rgba(var(--blue-rgb), 0.3) transparent;
 }
@@ -873,15 +874,21 @@ a {
   font-size: 1rem;
   line-height: 1.72;
   color: rgba(255, 255, 255, 0.82);
-  max-width: 68ch;
-  margin: 0 auto;
+  max-width: none;
+  margin: 0;
+  text-align: left;
   min-height: 80px;
+}
+
+.typewriter-text {
+  text-align: left;
 }
 
 .typewriter-text p {
   margin-bottom: 1em;
   font-size: 1rem;
   line-height: 1.72;
+  text-align: left;
 }
 
 .typewriter-text p:last-child {

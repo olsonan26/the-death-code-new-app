@@ -119,6 +119,9 @@ async function deleteProfile(id) {
   if (!currentUser) return;
   await sb.from('saved_profiles').delete().eq('id', id).eq('user_id', currentUser.id);
   savedProfiles = savedProfiles.filter(p => p.id !== id);
+  if (typeof persistSavedProfilesSnapshot === 'function') {
+    persistSavedProfilesSnapshot();
+  }
   if (typeof renderProfilesPanel === 'function') {
     renderProfilesPanel();
   }
@@ -181,7 +184,7 @@ function doActualRestart() {
   }
   // Reset save button
   const btn = document.getElementById('save-profile-btn');
-  if (btn) { btn.classList.remove('saved'); btn.innerHTML = '💾 Save to More Charts'; }
+  if (btn) { btn.classList.remove('saved'); btn.innerHTML = '💾 Save to Profiles'; }
 }
 
 // ── Paywall ───────────────────────────────────────────────

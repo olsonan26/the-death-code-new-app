@@ -17,6 +17,7 @@ window.updateSidebarDashboard = function() {};
    TAB NAVIGATION
 ───────────────────────────────────────────────────────────── */
 let activeTab = 'home';
+let _homeRestoreInFlight = false;
 
 function switchTab(tabName) {
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
@@ -29,7 +30,7 @@ function switchTab(tabName) {
   activeTab = tabName;
 
   if (tabName === 'profiles')  { loadSavedProfilesIfNeeded(); renderProfilesPanel(); }
-  if (tabName === 'home')      refreshHomeDashboard();
+  if (tabName === 'home')      ensureHomeDashboardState();
 }
 
 /* ─────────────────────────────────────────────────────────────
@@ -166,6 +167,100 @@ function buildLocalSavedProfile(profile) {
   };
 }
 
+function getOwnProfileSource() {
+  return { ...(getOwnProfileSnapshot() || {}), ...(userSettings || {}) };
+}
+
+function hasOwnProfileData(source = getOwnProfileSource()) {
+  return !!(source?.own_first_name && normalizeDateForInput(source?.own_dob || ''));
+}
+
+function hasVisibleHomeResults() {
+  const resultsCard = document.getElementById('card-results');
+  return !!resultsCard && !resultsCard.classList.contains('hidden');
+}
+
+function getCurrentHomeProfileName() {
+  const liveFirst = document.getElementById('firstName')?.value.trim() || '';
+  if (liveFirst) return liveFirst;
+  const ownProfile = getOwnProfileSource();
+  if (ownProfile?.own_first_name) return ownProfile.own_first_name;
+  if (currentUser?.email) return currentUser.email.split('@')[0];
+  return 'Guest';
+}
+
+function getCurrentHomePYNumber() {
+  const livePy = document.getElementById('py-number')?.textContent?.trim() || '';
+  if (livePy && livePy !== '—') return livePy;
+  const liveDob = normalizeDateForInput(document.getElementById('dob')?.value || '');
+  if (liveDob) return computePY(liveDob);
+  const ownProfile = getOwnProfileSource();
+  const ownDob = normalizeDateForInput(ownProfile?.own_dob || '');
+  return ownDob ? computePY(ownDob) : '—';
+}
+
+function goHomeTop() {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function goHomeTab() {
+  closeProfileDetail();
+  closeAccountSheet();
+  closeResultsChoice();
+  switchTab('home');
+  setTimeout(goHomeTop, 80);
+}
+
+function focusHomeReading() {
+  const shouldWaitForRestore = currentUser && hasOwnProfileData() && !hasVisibleHomeResults();
+  goHomeTab();
+  setTimeout(() => {
+    const target = hasVisibleHomeResults()
+      ? document.getElementById('card-results')
+      : document.getElementById('card-form');
+    target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, shouldWaitForRestore ? 950 : 120);
+}
+
+function renderHomeExplorePanel() {
+  const grid = document.getElementById('home-explore-grid');
+  if (!grid) return;
+  const resultsReady = hasVisibleHomeResults() || hasOwnProfileData();
+  grid.innerHTML = RESULT_SECTIONS.map(section => {
+    const needsReading = section.id === 'yearly' || section.id === 'monthly';
+    const pendingClass = needsReading && !resultsReady ? ' home-explore-option--pending' : '';
+    const description = needsReading && !resultsReady
+      ? 'Tap here and Home will load your saved reading first'
+      : section.desc;
+    return `
+      <button class="rc-option home-explore-option${pendingClass}" type="button" onclick="openResultSection('${section.id}')">
+        <span class="rc-option-icon">${section.icon}</span>
+        <div class="rc-option-text">
+          <div class="rc-option-title">${section.label}</div>
+          <div class="rc-option-desc">${description}</div>
+        </div>
+        <span class="rc-option-arrow">›</span>
+      </button>`;
+  }).join('');
+}
+
+function ensureHomeDashboardState() {
+  refreshHomeDashboard();
+  renderHomeExplorePanel();
+
+  if (!currentUser) return;
+
+  const emailEl = document.getElementById('email');
+  if (emailEl && !emailEl.value && currentUser.email) {
+    emailEl.value = currentUser.email;
+  }
+
+  if (hasVisibleHomeResults() || !hasOwnProfileData() || _homeRestoreInFlight) return;
+
+  _homeRestoreInFlight = true;
+  autoLoadUserProfile();
+}
+
 /* ─────────────────────────────────────────────────────────────
    FORM SUBMIT — calls App.handleFormSubmit() from script.js
    Then shows the results CHOICE SCREEN instead of raw output.
@@ -178,7 +273,6 @@ function runCalculation() {
     const form = document.getElementById('py-form');
     if (form) form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
   }
-  setTimeout(saveUserOwnProfile, 2000);
 }
 
 /* ─────────────────────────────────────────────────────────────
@@ -198,15 +292,17 @@ function hookResultsChoiceScreen() {
 
   const orig = App.showResults.bind(App);
   App.showResults = function() {
-    // Run original (populates py number etc.)
     orig();
-    // After cards animate in, overlay choice screen if elements exist
+    _homeRestoreInFlight = false;
     if (_suppressResultsChoiceOnce) {
       _suppressResultsChoiceOnce = false;
-      closeResultsChoice();
-      return;
     }
-    setTimeout(showResultsChoiceScreen, 100);
+    closeResultsChoice();
+    renderHomeExplorePanel();
+    refreshHomeDashboard();
+    if (currentUser) {
+      setTimeout(saveUserOwnProfile, 1200);
+    }
   };
 }
 
@@ -253,6 +349,12 @@ function showResultsChoiceScreen() {
   overlay.classList.add('visible');
 }
 
+function showResultsChoiceScreen() {
+  closeResultsChoice();
+  renderHomeExplorePanel();
+  refreshHomeDashboard();
+}
+
 function closeResultsChoice() {
   document.getElementById('results-choice-overlay')?.classList.remove('visible');
 }
@@ -267,17 +369,39 @@ function upsertSavedProfileLocally(profile) {
   if (typeof renderSavedProfiles === 'function') renderSavedProfiles();
 }
 
-function openResultSection(sectionId) {
+async function ensureHomeResultContext() {
+  if (activeTab !== 'home') {
+    switchTab('home');
+  }
+  if (hasVisibleHomeResults()) return true;
+
+  if (currentUser && hasOwnProfileData()) {
+    ensureHomeDashboardState();
+    const start = Date.now();
+    while (Date.now() - start < 7000) {
+      await new Promise(resolve => setTimeout(resolve, 140));
+      if (hasVisibleHomeResults()) return true;
+    }
+  }
+
+  document.getElementById('card-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  showToast('Enter your birth details once and Home will keep this reading ready for you.', 'error');
+  return false;
+}
+
+async function openResultSection(sectionId) {
   closeResultsChoice();
 
   switch(sectionId) {
     case 'yearly':
+      if (!await ensureHomeResultContext()) return;
       setTimeout(() => {
         document.getElementById('card-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 100);
       break;
 
     case 'monthly':
+      if (!await ensureHomeResultContext()) return;
       setTimeout(() => {
         document.getElementById('monthly-accordion')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 100);
@@ -357,8 +481,7 @@ async function saveUserOwnProfile() {
 }
 
 function autoLoadUserProfile() {
-  const snapshot = getOwnProfileSnapshot() || {};
-  const source = { ...snapshot, ...(userSettings || {}) };
+  const source = getOwnProfileSource();
   if (!source) return;
   const fn  = source.own_first_name  || '';
   const mn  = source.own_middle_name || '';
@@ -430,6 +553,127 @@ function refreshHomeDashboard() {
 /* ─────────────────────────────────────────────────────────────
    ADD PERSON MODAL — Fixed stuck "Adding..." bug
 ───────────────────────────────────────────────────────────── */
+function autoLoadUserProfile() {
+  const source = getOwnProfileSource();
+  if (!source) return;
+
+  const fn  = source.own_first_name  || '';
+  const mn  = source.own_middle_name || '';
+  const ln  = source.own_last_name   || '';
+  const dob = normalizeDateForInput(source.own_dob || '');
+
+  if (!fn || !dob) {
+    _homeRestoreInFlight = false;
+    return;
+  }
+
+  const fnEl  = document.getElementById('firstName');
+  const mnEl  = document.getElementById('middleName');
+  const lnEl  = document.getElementById('lastName');
+  const dobEl = document.getElementById('dob');
+  const emEl  = document.getElementById('email');
+
+  if (fnEl)  fnEl.value  = fn;
+  if (mnEl)  mnEl.value  = mn;
+  if (lnEl)  lnEl.value  = ln || '.';
+  if (dobEl) dobEl.value = dob;
+  if (emEl)  emEl.value  = source.own_email || currentUser?.email || 'user@account.com';
+
+  setTimeout(() => {
+    if (hasVisibleHomeResults()) {
+      _homeRestoreInFlight = false;
+      return;
+    }
+    if (typeof App !== 'undefined' && typeof App.handleFormSubmit === 'function') {
+      _suppressResultsChoiceOnce = true;
+      App.handleFormSubmit();
+    } else {
+      _homeRestoreInFlight = false;
+    }
+  }, 600);
+}
+
+function routeLoggedInUser() {
+  if ((!savedProfiles || savedProfiles.length === 0) && currentUser) {
+    const cachedProfiles = getSavedProfilesSnapshot();
+    if (cachedProfiles.length > 0) {
+      savedProfiles = cachedProfiles;
+      renderSavedProfiles();
+    }
+  }
+  switchTab('home');
+}
+
+function refreshHomeDashboard() {
+  const greetEl = document.getElementById('home-greeting-name');
+  if (!greetEl) return;
+
+  const avatarInitialEl = document.getElementById('home-avatar-initial');
+  const heroSubEl = document.getElementById('home-hero-sub');
+  const pyBadgeEl = document.getElementById('profile-badge-py');
+  const summaryTitleEl = document.getElementById('home-summary-title');
+  const summarySubEl = document.getElementById('home-summary-sub');
+  const summaryNameEl = document.getElementById('home-summary-name');
+  const summaryPyEl = document.getElementById('home-summary-py');
+  const summaryStatusEl = document.getElementById('home-summary-status');
+  const summaryBtn = document.querySelector('.home-summary-cta');
+
+  const source = getOwnProfileSource();
+  const liveFirst = document.getElementById('firstName')?.value.trim() || '';
+  const displayName = liveFirst || source?.own_first_name || (currentUser?.email || '').split('@')[0] || 'Guest';
+  const initial = (displayName[0] || '?').toUpperCase();
+  const pyNum = getCurrentHomePYNumber();
+  const hasSavedProfile = !!(currentUser && hasOwnProfileData(source));
+  const readingReady = hasVisibleHomeResults();
+
+  greetEl.textContent = displayName;
+  if (avatarInitialEl) avatarInitialEl.textContent = initial;
+
+  if (heroSubEl) {
+    if (!currentUser) {
+      heroSubEl.textContent = 'Tap to manage account';
+    } else if (readingReady) {
+      heroSubEl.textContent = `Your Home is open for ${displayName}.`;
+    } else if (hasSavedProfile) {
+      heroSubEl.textContent = 'Home will reopen your saved reading automatically.';
+    } else {
+      heroSubEl.textContent = 'Enter your details once and Home will remember you.';
+    }
+  }
+
+  if (pyBadgeEl) {
+    if (pyNum && pyNum !== 'â€”') {
+      pyBadgeEl.textContent = `Personal Year ${pyNum}`;
+      pyBadgeEl.style.display = 'inline-flex';
+    } else {
+      pyBadgeEl.style.display = 'none';
+    }
+  }
+
+  if (summaryTitleEl) {
+    summaryTitleEl.textContent = currentUser
+      ? (readingReady || hasSavedProfile ? `${displayName}'s Home is ready.` : 'Set up your Home reading once.')
+      : 'Your reading lives here now.';
+  }
+  if (summarySubEl) {
+    summarySubEl.textContent = currentUser
+      ? (readingReady
+          ? 'Jump between tabs and come right back here without losing your place.'
+          : 'Once you reveal your reading, Home will keep bringing you back to it.')
+      : 'Sign in once, then come back to the same home screen instead of starting over.';
+  }
+  if (summaryNameEl) summaryNameEl.textContent = currentUser ? displayName : 'Guest mode';
+  if (summaryPyEl) summaryPyEl.textContent = pyNum && pyNum !== 'â€”' ? `Personal Year ${pyNum}` : 'Personal Year --';
+  if (summaryStatusEl) {
+    summaryStatusEl.textContent = !currentUser
+      ? 'Sign in to save your Home'
+      : (readingReady ? 'Reading is open on Home' : hasSavedProfile ? 'Saved to your account' : 'Ready when you are');
+  }
+  if (summaryBtn) {
+    summaryBtn.textContent = readingReady || hasSavedProfile ? 'Open My Reading' : 'Set Up My Reading';
+  }
+}
+
 function openAddPersonModal() {
   // Allow anyone to open it; if guest, login wall shows on submit
   const overlay = document.getElementById('add-person-overlay');
@@ -688,6 +932,159 @@ function renderProfilesPanel() {
     </div>`;
 }
 
+/* function renderProfilesPanel() {
+  const container = document.getElementById('profiles-panel-content');
+  if (!container) return;
+
+  const countLabel = `${savedProfiles?.length || 0} ${(savedProfiles?.length || 0) === 1 ? 'person' : 'people'}`;
+  const header = `
+    <div class="panel-topbar panel-topbar--split">
+      <button class="panel-back-btn" type="button" onclick="goHomeTab()" aria-label="Back to Home">‹</button>
+      <div class="panel-topbar-copy">
+        <div class="panel-topbar-title">My Profiles</div>
+        <div class="panel-topbar-sub">Jump back into any saved reading without starting over.</div>
+      </div>
+      <div class="panel-topbar-meta">${countLabel}</div>
+    </div>`;
+
+  if (!currentUser) {
+    container.innerHTML = `
+      ${header}
+      <div class="profiles-empty">
+        <span class="profiles-empty-icon">🔐</span>
+        <div class="profiles-empty-title">Sign in to see your profiles</div>
+        <div class="profiles-empty-sub">Create a free account to save people and access their numerological insights anytime.</div>
+        <button class="profiles-empty-btn" onclick="showAuthModal('login')">Sign In / Create Account</button>
+      </div>`;
+    return;
+  }
+
+  if (!savedProfiles || savedProfiles.length === 0) {
+    container.innerHTML = `
+      ${header}
+      <div class="profiles-empty">
+        <span class="profiles-empty-icon">👥</span>
+        <div class="profiles-empty-title">No profiles saved yet</div>
+        <div class="profiles-empty-sub">Tap the + button to add someone and explore their numerological blueprint.</div>
+        <button class="profiles-empty-btn" onclick="openAddPersonModal()">+ Add Your First Person</button>
+      </div>`;
+    return;
+  }
+
+  const count = `${savedProfiles.length} ${savedProfiles.length === 1 ? 'person' : 'people'}`;
+  container.innerHTML = `
+    <div class="panel-topbar panel-topbar--split">
+      <button class="panel-back-btn" type="button" onclick="goHomeTab()" aria-label="Back to Home">‹</button>
+      <div class="panel-topbar-copy">
+        <div class="panel-topbar-title">My Profiles</div>
+        <div class="panel-topbar-sub">Jump back into any saved reading without starting over.</div>
+      </div>
+      <div class="panel-topbar-meta">${count}</div>
+    </div>
+    <div class="profiles-grid">
+      ${savedProfiles.map(p => {
+        const initial = (p.profile_name || p.first_name || '?')[0].toUpperCase();
+        const pyNum   = p.profile_data?.py_number || '—';
+        const dobFmt  = p.dob
+          ? new Date(p.dob + 'T00:00:00').toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' })
+          : '';
+        const pid = JSON.stringify(p).replace(/"/g, '&quot;');
+        return `
+          <div class="profile-card" onclick="openProfileDetail(${pid})">
+            <div class="profile-card-avatar">${initial}</div>
+            <div class="profile-card-info">
+              <div class="profile-card-name">${p.profile_name}</div>
+              <div class="profile-card-meta">${dobFmt}</div>
+            </div>
+            <div class="profile-card-right">
+              <div class="profile-card-py">PY ${pyNum}</div>
+              <button class="profile-card-delete-btn"
+                onclick="event.stopPropagation(); confirmDeleteProfile('${p.id}', '${(p.profile_name||'').replace(/'/g,\"\\\\'\")}')" title="Remove">✕</button>
+            </div>
+          </div>`;
+      }).join('')}
+    </div>`;
+}
+
+}
+*/
+
+function renderProfilesPanel() {
+  const container = document.getElementById('profiles-panel-content');
+  if (!container) return;
+
+  const profileCount = savedProfiles?.length || 0;
+  const countLabel = `${profileCount} ${profileCount === 1 ? 'person' : 'people'}`;
+  const header = `
+    <div class="panel-topbar panel-topbar--split">
+      <button class="panel-back-btn" type="button" onclick="goHomeTab()" aria-label="Back to Home">‹</button>
+      <div class="panel-topbar-copy">
+        <div class="panel-topbar-title">My Profiles</div>
+        <div class="panel-topbar-sub">Jump back into any saved reading without starting over.</div>
+      </div>
+      <div class="panel-topbar-meta">${countLabel}</div>
+    </div>`;
+
+  if (!currentUser) {
+    container.innerHTML = `
+      ${header}
+      <div class="profiles-empty">
+        <span class="profiles-empty-icon">🔐</span>
+        <div class="profiles-empty-title">Sign in to see your profiles</div>
+        <div class="profiles-empty-sub">Create a free account to save people and access their numerological insights anytime.</div>
+        <button class="profiles-empty-btn" onclick="showAuthModal('login')">Sign In / Create Account</button>
+      </div>`;
+    return;
+  }
+
+  if (!savedProfiles || savedProfiles.length === 0) {
+    container.innerHTML = `
+      ${header}
+      <div class="profiles-empty">
+        <span class="profiles-empty-icon">👥</span>
+        <div class="profiles-empty-title">No profiles saved yet</div>
+        <div class="profiles-empty-sub">Tap the + button to add someone and explore their numerological blueprint.</div>
+        <button class="profiles-empty-btn" onclick="openAddPersonModal()">+ Add Your First Person</button>
+      </div>`;
+    return;
+  }
+
+  const count = `${savedProfiles.length} ${savedProfiles.length === 1 ? 'person' : 'people'}`;
+  container.innerHTML = `
+    <div class="panel-topbar panel-topbar--split">
+      <button class="panel-back-btn" type="button" onclick="goHomeTab()" aria-label="Back to Home">‹</button>
+      <div class="panel-topbar-copy">
+        <div class="panel-topbar-title">My Profiles</div>
+        <div class="panel-topbar-sub">Jump back into any saved reading without starting over.</div>
+      </div>
+      <div class="panel-topbar-meta">${count}</div>
+    </div>
+    <div class="profiles-grid">
+      ${savedProfiles.map(p => {
+        const initial = (p.profile_name || p.first_name || '?')[0].toUpperCase();
+        const pyNum = p.profile_data?.py_number || '—';
+        const dobFmt = p.dob
+          ? new Date(p.dob + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+          : '';
+        const pid = JSON.stringify(p).replace(/"/g, '&quot;');
+        const safeName = JSON.stringify(p.profile_name || '');
+        return `
+          <div class="profile-card" onclick="openProfileDetail(${pid})">
+            <div class="profile-card-avatar">${initial}</div>
+            <div class="profile-card-info">
+              <div class="profile-card-name">${p.profile_name}</div>
+              <div class="profile-card-meta">${dobFmt}</div>
+            </div>
+            <div class="profile-card-right">
+              <div class="profile-card-py">PY ${pyNum}</div>
+              <button class="profile-card-delete-btn"
+                onclick='event.stopPropagation(); confirmDeleteProfile("${p.id}", ${safeName})' title="Remove">✕</button>
+            </div>
+          </div>`;
+      }).join('')}
+    </div>`;
+}
+
 /* Override auth-system.js's renderSavedProfiles */
 function renderSavedProfiles() {
   if (activeTab === 'profiles') renderProfilesPanel();
@@ -894,12 +1291,12 @@ document.addEventListener('DOMContentLoaded', () => {
         if (typeof userSettings !== 'undefined' && userSettings !== null) {
           clearInterval(waitForSettings);
           routeLoggedInUser();
-          refreshHomeDashboard();
+          ensureHomeDashboardState();
           if (activeTab === 'profiles') renderProfilesPanel();
         } else if (attempts > 30) {
           // Fallback after ~3 seconds even if settings never arrive
           clearInterval(waitForSettings);
-          refreshHomeDashboard();
+          ensureHomeDashboardState();
         }
       }, 100);
     } else if (event === 'SIGNED_OUT') {
@@ -924,11 +1321,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (typeof userSettings !== 'undefined' && userSettings !== null) {
           clearInterval(waitForSettings);
           routeLoggedInUser();
-          refreshHomeDashboard();
+          ensureHomeDashboardState();
         } else if (attempts > 40) {
           // Fallback after ~4 seconds
           clearInterval(waitForSettings);
-          refreshHomeDashboard();
+          ensureHomeDashboardState();
         }
       }, 100);
     } else {

@@ -86,6 +86,31 @@
             <!-- Calculator lives here inside home panel -->
             <main class="app-main" id="app-main">
 
+                <section class="home-dashboard-strip" aria-label="Home dashboard">
+                    <div class="home-summary-card">
+                        <div class="home-summary-eyebrow">Home Dashboard</div>
+                        <h2 class="home-summary-title" id="home-summary-title">Your reading lives here now.</h2>
+                        <p class="home-summary-sub" id="home-summary-sub">Sign in once, then come back to the same home screen instead of starting over.</p>
+                        <div class="home-summary-meta">
+                            <span class="home-summary-pill" id="home-summary-name">Guest mode</span>
+                            <span class="home-summary-pill" id="home-summary-py">Personal Year --</span>
+                            <span class="home-summary-pill" id="home-summary-status">Ready when you are</span>
+                        </div>
+                        <button class="home-summary-cta" type="button" onclick="focusHomeReading()">Open My Reading</button>
+                    </div>
+
+                    <div class="home-explore-panel">
+                        <div class="home-explore-head">
+                            <div>
+                                <div class="home-explore-eyebrow">Explore</div>
+                                <h2 class="home-explore-title">Choose any part of your reading</h2>
+                            </div>
+                            <button class="home-explore-link" type="button" onclick="goHomeTop()">Top</button>
+                        </div>
+                        <div class="home-explore-grid" id="home-explore-grid"></div>
+                    </div>
+                </section>
+
                 <!-- Hero Text -->
                 <section class="hero-text" id="hero-section" aria-labelledby="hero-headline">
                     <h1 id="hero-headline" class="hero-h1">Your Year Has a&nbsp;Blueprint.</h1>
@@ -155,7 +180,7 @@
                                 </div>
                             </div>
 
-                            <button type="button" id="submit-btn" class="btn-primary" onclick="App.handleFormSubmit()">
+                            <button type="button" id="submit-btn" class="btn-primary" onclick="runCalculation()">
                                 <span class="btn-text">Reveal My Personal Year</span>
                                 <span class="btn-icon" aria-hidden="true">✦</span>
                             </button>
@@ -258,8 +283,11 @@
     <!-- ── FORENSICS TAB PANEL ────────────────────────── -->
     <div class="tab-panel" id="forensics-panel">
         <div class="forensics-header">
-            <div class="forensics-title">💀 Forensics</div>
-            <div class="forensics-sub">Forensic numerology chart tools</div>
+            <button class="panel-back-btn" type="button" onclick="goHomeTab()" aria-label="Back to Home">‹</button>
+            <div class="panel-topbar-copy">
+                <div class="forensics-title">💀 Forensics</div>
+                <div class="forensics-sub">Forensic numerology chart tools</div>
+            </div>
         </div>
         <div class="forensics-warning">
             <span class="forensics-warning-icon">⚠️</span>
@@ -358,7 +386,7 @@
     <nav id="bottom-nav" aria-label="Main navigation">
         <!-- Left tabs -->
         <div class="nav-left-group">
-            <button class="nav-tab-btn active" id="nav-home" onclick="switchTab('home')">
+            <button class="nav-tab-btn active" id="nav-home" onclick="goHomeTab()">
                 <span class="tab-icon">🏠</span>
                 <span class="tab-label">Home</span>
             </button>
@@ -787,7 +815,7 @@
         <div class="save-prompt-modal">
             <span class="save-prompt-icon">💾</span>
             <h2 class="save-prompt-title">Save Before You Go?</h2>
-            <p class="save-prompt-sub">Do you want to save this profile to your More Charts tab?</p>
+            <p class="save-prompt-sub">Do you want to save this profile to your Profiles tab?</p>
             <span class="save-prompt-name" id="save-prompt-name"></span>
             <div class="save-prompt-actions">
                 <button class="save-prompt-yes" onclick="savePromptYes()">✅ Yes, Save It</button>
