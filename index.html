@@ -89,8 +89,8 @@
                 <section class="home-dashboard-strip" aria-label="Home dashboard">
                     <div class="home-summary-card">
                         <div class="home-summary-eyebrow">Home Dashboard</div>
-                        <h2 class="home-summary-title" id="home-summary-title">Your reading lives here now.</h2>
-                        <p class="home-summary-sub" id="home-summary-sub">Sign in once, then come back to the same home screen instead of starting over.</p>
+                        <h2 class="home-summary-title" id="home-summary-title">Your account dashboard.</h2>
+                        <p class="home-summary-sub" id="home-summary-sub">Explore your reading, save profiles, or run a separate lookup anytime.</p>
                         <div class="home-summary-meta">
                             <span class="home-summary-pill" id="home-summary-name">Guest mode</span>
                             <span class="home-summary-pill" id="home-summary-py">Personal Year --</span>
@@ -280,6 +280,62 @@
         <div id="profiles-panel-content"></div>
     </div>
 
+    <div class="tab-panel" id="ai-panel">
+        <div class="panel-topbar panel-topbar--split ai-panel-topbar">
+            <button class="panel-back-btn" type="button" onclick="goHomeTab()" aria-label="Back to Home">‹</button>
+            <div class="panel-topbar-copy">
+                <div class="panel-topbar-title">AI Advisor</div>
+                <div class="panel-topbar-sub">Ask about your path, your timing, or tag a saved profile with @ to bring them into the conversation.</div>
+            </div>
+            <button class="ai-context-switch-btn" id="ai-primary-context-btn" type="button" onclick="openAIProfilePicker('primary')" aria-label="Choose who the AI should focus on">
+                My Profile
+            </button>
+        </div>
+
+        <div class="ai-advisor-shell" id="ai-advisor-shell">
+            <div class="ai-advisor-context-card">
+                <div class="ai-advisor-context-copy">
+                    <div class="ai-advisor-context-eyebrow">Current Focus</div>
+                    <div class="ai-advisor-context-title" id="ai-current-context-name">My Profile</div>
+                    <div class="ai-advisor-context-sub" id="ai-current-context-sub">The advisor will answer from your own chart and current cycles.</div>
+                </div>
+                <div class="ai-advisor-context-actions">
+                    <button class="ai-pill-btn" type="button" onclick="openAIProfilePicker('primary')">Change focus</button>
+                    <button class="ai-pill-btn ai-pill-btn--secondary" type="button" onclick="openAIProfilePicker('mention')">@ Tag profile</button>
+                </div>
+            </div>
+
+            <div class="ai-advisor-quick-row">
+                <div class="ai-advisor-quick-label">Quick prompts</div>
+                <div class="ai-advisor-quick-list" id="ai-quick-prompts"></div>
+            </div>
+
+            <div class="ai-advisor-thread-wrap">
+                <div class="ai-thread" id="ai-thread" aria-live="polite"></div>
+            </div>
+
+            <div class="ai-advisor-composer-card">
+                <div class="ai-related-context-bar" id="ai-related-context-bar"></div>
+                <div class="ai-composer-toolbar">
+                    <button class="ai-toolbar-btn" type="button" onclick="openAIProfilePicker('mention')">@ Tag a saved profile</button>
+                    <button class="ai-toolbar-btn ai-toolbar-btn--secondary" type="button" onclick="clearAIThread()">New chat</button>
+                </div>
+                <div class="ai-composer-stack">
+                    <label class="ai-composer-label" for="ai-message-input">Message the advisor</label>
+                    <textarea id="ai-message-input" class="ai-message-input" rows="4" placeholder="Ask about your current month, your relationship patterns, or type @ to bring in one of your saved profiles."></textarea>
+                    <div class="ai-mention-menu hidden" id="ai-mention-menu"></div>
+                </div>
+                <div class="ai-composer-footer">
+                    <div class="ai-composer-hint" id="ai-composer-hint">The assistant uses saved profile snapshots so each reply stays personal without sending your whole chart every time.</div>
+                    <button class="ai-send-btn" id="ai-send-btn" type="button" onclick="sendAIMessage()">
+                        <span>Send</span>
+                        <span aria-hidden="true">✦</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- ── FORENSICS TAB PANEL ────────────────────────── -->
     <div class="tab-panel" id="forensics-panel">
         <div class="forensics-header">
@@ -408,6 +464,10 @@
             <button class="nav-tab-btn" id="nav-forensics" onclick="switchTab('forensics')">
                 <span class="tab-icon">💀</span>
                 <span class="tab-label">Forensics</span>
+            </button>
+            <button class="nav-tab-btn" id="nav-ai" onclick="switchTab('ai')">
+                <span class="tab-icon">✦</span>
+                <span class="tab-label">Advisor</span>
             </button>
             <button class="nav-tab-btn" id="nav-more" onclick="openAccountSheet()">
                 <span class="tab-icon">⚙️</span>
@@ -914,10 +974,28 @@
                 </div>
             </div>
             <div class="account-sheet-actions">
-                <button class="account-sheet-action-btn logout-btn" onclick="signOutAndShowSplash()">
+                <button type="button" class="account-sheet-action-btn" onclick="startTemporaryLookup()">
+                    Search Someone Else
+                </button>
+                <button type="button" class="account-sheet-action-btn logout-btn" onclick="signOutAndShowSplash()">
                     ↩ Sign Out
                 </button>
             </div>
+        </div>
+    </div>
+
+    <div id="ai-profile-picker-overlay">
+        <div class="ai-profile-picker-sheet">
+            <div class="ai-profile-picker-handle"></div>
+            <div class="ai-profile-picker-header">
+                <div>
+                    <div class="ai-profile-picker-title" id="ai-profile-picker-title">Choose a profile</div>
+                    <div class="ai-profile-picker-sub" id="ai-profile-picker-sub">Use a saved profile as the main focus or tag it into the current question.</div>
+                </div>
+                <button class="ai-profile-picker-close" type="button" onclick="closeAIProfilePicker()" aria-label="Close AI profile picker">✕</button>
+            </div>
+            <input id="ai-profile-picker-search" class="ai-profile-picker-search" type="text" placeholder="Search your saved profiles" autocomplete="off" />
+            <div class="ai-profile-picker-list" id="ai-profile-picker-list"></div>
         </div>
     </div>
 
@@ -1003,6 +1081,7 @@
     <script src="auth-system.js"></script>
     <script src="ai-assistant.js"></script>
     <script src="app-shell.js"></script>
+    <script src="ai-advisor-ui.js"></script>
 
 </body>
 

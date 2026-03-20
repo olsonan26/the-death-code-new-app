@@ -18,8 +18,66 @@ window.updateSidebarDashboard = function() {};
 ───────────────────────────────────────────────────────────── */
 let activeTab = 'home';
 let _homeRestoreInFlight = false;
+let currentLookupMode = 'guest';
+let pendingLookupMode = null;
+
+function setLookupMode(mode) {
+  currentLookupMode = mode || 'guest';
+}
+
+function queueLookupMode(mode) {
+  pendingLookupMode = mode || null;
+}
+
+function normalizeLookupPart(value) {
+  const clean = String(value || '').trim();
+  if (!clean || clean === '.') return '';
+  return clean.toLowerCase();
+}
+
+function getLiveFormSnapshot() {
+  return {
+    firstName: normalizeLookupPart(document.getElementById('firstName')?.value),
+    middleName: normalizeLookupPart(document.getElementById('middleName')?.value),
+    lastName: normalizeLookupPart(document.getElementById('lastName')?.value),
+    dob: normalizeDateForInput(document.getElementById('dob')?.value || ''),
+    email: String(document.getElementById('email')?.value || '').trim().toLowerCase()
+  };
+}
+
+function formMatchesOwnProfile(source = getOwnProfileSource()) {
+  if (!source?.own_first_name || !source?.own_dob) return false;
+  const live = getLiveFormSnapshot();
+  return (
+    live.firstName === normalizeLookupPart(source.own_first_name) &&
+    live.middleName === normalizeLookupPart(source.own_middle_name) &&
+    live.lastName === normalizeLookupPart(source.own_last_name) &&
+    live.dob === normalizeDateForInput(source.own_dob || '')
+  );
+}
+
+function inferLookupModeFromForm() {
+  if (!currentUser) return 'guest';
+  if (pendingLookupMode) {
+    const nextMode = pendingLookupMode;
+    pendingLookupMode = null;
+    return nextMode;
+  }
+  if (!hasOwnProfileData()) return 'own';
+  return formMatchesOwnProfile() ? 'own' : 'temporary';
+}
+
+function shouldPersistOwnProfileFromForm() {
+  if (!currentUser) return false;
+  if (currentLookupMode === 'temporary' || currentLookupMode === 'saved_profile') return false;
+  if (!hasOwnProfileData()) return true;
+  return formMatchesOwnProfile();
+}
 
 function switchTab(tabName) {
+  if (typeof window.closeAIProfilePicker === 'function') {
+    window.closeAIProfilePicker();
+  }
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-tab-btn').forEach(b => b.classList.remove('active'));
 
@@ -31,6 +89,9 @@ function switchTab(tabName) {
 
   if (tabName === 'profiles')  { loadSavedProfilesIfNeeded(); renderProfilesPanel(); }
   if (tabName === 'home')      ensureHomeDashboardState();
+  if (tabName === 'ai' && typeof window.initializeAIAdvisorTab === 'function') {
+    window.initializeAIAdvisorTab();
+  }
 }
 
 /* ─────────────────────────────────────────────────────────────
@@ -190,13 +251,13 @@ function getCurrentHomeProfileName() {
 }
 
 function getCurrentHomePYNumber() {
+  const ownProfile = getOwnProfileSource();
+  const ownDob = normalizeDateForInput(ownProfile?.own_dob || '');
+  if (currentUser && ownDob) return computePY(ownDob);
   const livePy = document.getElementById('py-number')?.textContent?.trim() || '';
   if (livePy && livePy !== '—') return livePy;
   const liveDob = normalizeDateForInput(document.getElementById('dob')?.value || '');
-  if (liveDob) return computePY(liveDob);
-  const ownProfile = getOwnProfileSource();
-  const ownDob = normalizeDateForInput(ownProfile?.own_dob || '');
-  return ownDob ? computePY(ownDob) : '—';
+  return liveDob ? computePY(liveDob) : '—';
 }
 
 function goHomeTop() {
@@ -211,9 +272,24 @@ function goHomeTab() {
   setTimeout(goHomeTop, 80);
 }
 
+function restoreOwnProfileReading() {
+  if (!currentUser || !hasOwnProfileData()) return false;
+  setLookupMode('own');
+  queueLookupMode('own');
+  if (typeof App !== 'undefined' && typeof App.restart === 'function') {
+    App.restart();
+  }
+  _homeRestoreInFlight = true;
+  setTimeout(() => autoLoadUserProfile(), 120);
+  return true;
+}
+
 function focusHomeReading() {
-  const shouldWaitForRestore = currentUser && hasOwnProfileData() && !hasVisibleHomeResults();
+  const shouldWaitForRestore = currentUser && hasOwnProfileData() && (!hasVisibleHomeResults() || currentLookupMode !== 'own');
   goHomeTab();
+  if (shouldWaitForRestore) {
+    restoreOwnProfileReading();
+  }
   setTimeout(() => {
     const target = hasVisibleHomeResults()
       ? document.getElementById('card-results')
@@ -230,7 +306,7 @@ function renderHomeExplorePanel() {
     const needsReading = section.id === 'yearly' || section.id === 'monthly';
     const pendingClass = needsReading && !resultsReady ? ' home-explore-option--pending' : '';
     const description = needsReading && !resultsReady
-      ? 'Tap here and Home will load your saved reading first'
+      ? 'Set up a reading on Home to open this section'
       : section.desc;
     return `
       <button class="rc-option home-explore-option${pendingClass}" type="button" onclick="openResultSection('${section.id}')">
@@ -249,6 +325,7 @@ function ensureHomeDashboardState() {
   renderHomeExplorePanel();
 
   if (!currentUser) return;
+  if (currentLookupMode === 'temporary' || currentLookupMode === 'saved_profile') return;
 
   const emailEl = document.getElementById('email');
   if (emailEl && !emailEl.value && currentUser.email) {
@@ -266,6 +343,7 @@ function ensureHomeDashboardState() {
    Then shows the results CHOICE SCREEN instead of raw output.
 ───────────────────────────────────────────────────────────── */
 function runCalculation() {
+  setLookupMode(inferLookupModeFromForm());
   // Actually run the numerology calc (defined in script.js as App.handleFormSubmit)
   if (typeof App !== 'undefined' && typeof App.handleFormSubmit === 'function') {
     App.handleFormSubmit();
@@ -300,7 +378,7 @@ function hookResultsChoiceScreen() {
     closeResultsChoice();
     renderHomeExplorePanel();
     refreshHomeDashboard();
-    if (currentUser) {
+    if (currentUser && shouldPersistOwnProfileFromForm()) {
       setTimeout(saveUserOwnProfile, 1200);
     }
   };
@@ -367,6 +445,7 @@ function upsertSavedProfileLocally(profile) {
   savedProfiles = list;
   persistSavedProfilesSnapshot();
   if (typeof renderSavedProfiles === 'function') renderSavedProfiles();
+  if (typeof window.syncAIAdvisorProfiles === 'function') window.syncAIAdvisorProfiles();
 }
 
 async function ensureHomeResultContext() {
@@ -440,6 +519,7 @@ async function openResultSection(sectionId) {
 ───────────────────────────────────────────────────────────── */
 async function saveUserOwnProfile() {
   if (!currentUser) return;
+  if (!shouldPersistOwnProfileFromForm()) return;
   const fn    = document.getElementById('firstName')?.value.trim()  || '';
   const mn    = document.getElementById('middleName')?.value.trim() || '';
   const ln    = document.getElementById('lastName')?.value.trim()   || '';
@@ -474,6 +554,10 @@ async function saveUserOwnProfile() {
       userSettings.own_dob         = dob;
       userSettings.own_email       = email;
       refreshHomeDashboard();
+      if (typeof window.syncAIAdvisorProfiles === 'function') window.syncAIAdvisorProfiles();
+      if (typeof window.prefetchAssistantSnapshot === 'function') {
+        Promise.resolve(window.prefetchAssistantSnapshot('own_profile')).catch(() => {});
+      }
     }
   } catch (e) {
     console.error('[saveUserOwnProfile] Failed:', e);
@@ -578,6 +662,7 @@ function autoLoadUserProfile() {
   if (lnEl)  lnEl.value  = ln || '.';
   if (dobEl) dobEl.value = dob;
   if (emEl)  emEl.value  = source.own_email || currentUser?.email || 'user@account.com';
+  setLookupMode('own');
 
   setTimeout(() => {
     if (hasVisibleHomeResults()) {
@@ -586,7 +671,8 @@ function autoLoadUserProfile() {
     }
     if (typeof App !== 'undefined' && typeof App.handleFormSubmit === 'function') {
       _suppressResultsChoiceOnce = true;
-      App.handleFormSubmit();
+      queueLookupMode('own');
+      runCalculation();
     } else {
       _homeRestoreInFlight = false;
     }
@@ -601,6 +687,7 @@ function routeLoggedInUser() {
       renderSavedProfiles();
     }
   }
+  setLookupMode(hasOwnProfileData() ? 'own' : 'guest');
   switchTab('home');
 }
 
@@ -619,12 +706,12 @@ function refreshHomeDashboard() {
   const summaryBtn = document.querySelector('.home-summary-cta');
 
   const source = getOwnProfileSource();
-  const liveFirst = document.getElementById('firstName')?.value.trim() || '';
-  const displayName = liveFirst || source?.own_first_name || (currentUser?.email || '').split('@')[0] || 'Guest';
+  const displayName = source?.own_first_name || (currentUser?.email || '').split('@')[0] || 'Guest';
   const initial = (displayName[0] || '?').toUpperCase();
   const pyNum = getCurrentHomePYNumber();
   const hasSavedProfile = !!(currentUser && hasOwnProfileData(source));
-  const readingReady = hasVisibleHomeResults();
+  const readingReady = currentLookupMode === 'own' && hasVisibleHomeResults();
+  const temporaryLookupActive = currentLookupMode === 'temporary' || currentLookupMode === 'saved_profile';
 
   greetEl.textContent = displayName;
   if (avatarInitialEl) avatarInitialEl.textContent = initial;
@@ -632,12 +719,10 @@ function refreshHomeDashboard() {
   if (heroSubEl) {
     if (!currentUser) {
       heroSubEl.textContent = 'Tap to manage account';
-    } else if (readingReady) {
-      heroSubEl.textContent = `Your Home is open for ${displayName}.`;
-    } else if (hasSavedProfile) {
-      heroSubEl.textContent = 'Home will reopen your saved reading automatically.';
+    } else if (temporaryLookupActive) {
+      heroSubEl.textContent = 'You are viewing a separate lookup.';
     } else {
-      heroSubEl.textContent = 'Enter your details once and Home will remember you.';
+      heroSubEl.textContent = 'Your account dashboard';
     }
   }
 
@@ -652,25 +737,23 @@ function refreshHomeDashboard() {
 
   if (summaryTitleEl) {
     summaryTitleEl.textContent = currentUser
-      ? (readingReady || hasSavedProfile ? `${displayName}'s Home is ready.` : 'Set up your Home reading once.')
-      : 'Your reading lives here now.';
+      ? `Welcome back, ${displayName}.`
+      : 'Your account dashboard.';
   }
   if (summarySubEl) {
     summarySubEl.textContent = currentUser
-      ? (readingReady
-          ? 'Jump between tabs and come right back here without losing your place.'
-          : 'Once you reveal your reading, Home will keep bringing you back to it.')
-      : 'Sign in once, then come back to the same home screen instead of starting over.';
+      ? 'Explore your reading, save profiles, or run a separate lookup anytime.'
+      : 'Sign in to save profiles and keep your account in one place.';
   }
   if (summaryNameEl) summaryNameEl.textContent = currentUser ? displayName : 'Guest mode';
   if (summaryPyEl) summaryPyEl.textContent = pyNum && pyNum !== 'â€”' ? `Personal Year ${pyNum}` : 'Personal Year --';
   if (summaryStatusEl) {
     summaryStatusEl.textContent = !currentUser
       ? 'Sign in to save your Home'
-      : (readingReady ? 'Reading is open on Home' : hasSavedProfile ? 'Saved to your account' : 'Ready when you are');
+      : (temporaryLookupActive ? 'Separate lookup active' : readingReady ? 'Reading is open on Home' : hasSavedProfile ? 'Account profile saved' : 'Ready when you are');
   }
   if (summaryBtn) {
-    summaryBtn.textContent = readingReady || hasSavedProfile ? 'Open My Reading' : 'Set Up My Reading';
+    summaryBtn.textContent = hasSavedProfile ? 'Open My Reading' : 'Set Up My Reading';
   }
 }
 
@@ -679,6 +762,41 @@ function openAddPersonModal() {
   const overlay = document.getElementById('add-person-overlay');
   if (overlay) overlay.classList.add('visible');
   setTimeout(() => document.getElementById('ap-first-name')?.focus(), 150);
+}
+
+function startTemporaryLookup() {
+  if (!currentUser) {
+    showAuthModal('login');
+    return;
+  }
+
+  closeAccountSheet();
+  closeProfileDetail();
+  closeResultsChoice();
+  switchTab('home');
+
+  setLookupMode('temporary');
+  queueLookupMode('temporary');
+
+  if (typeof App !== 'undefined' && typeof App.restart === 'function') {
+    App.restart();
+  }
+
+  setTimeout(() => {
+    const fnEl  = document.getElementById('firstName');
+    const mnEl  = document.getElementById('middleName');
+    const lnEl  = document.getElementById('lastName');
+    const dobEl = document.getElementById('dob');
+    const emEl  = document.getElementById('email');
+    if (fnEl) fnEl.value = '';
+    if (mnEl) mnEl.value = '';
+    if (lnEl) lnEl.value = '';
+    if (dobEl) dobEl.value = '';
+    if (emEl) emEl.value = currentUser?.email || '';
+    goHomeTop();
+    refreshHomeDashboard();
+    fnEl?.focus();
+  }, 140);
 }
 
 function closeAddPersonModal() {
@@ -766,6 +884,9 @@ async function submitAddPerson() {
     }
 
     upsertSavedProfileLocally(data);
+    if (typeof window.prefetchAssistantSnapshot === 'function' && data?.id) {
+      Promise.resolve(window.prefetchAssistantSnapshot('saved_profile', data.id)).catch(() => {});
+    }
     closeAddPersonModal();
     showToast(`✦ ${profileName} added!`);
     switchTab('profiles');
@@ -844,6 +965,9 @@ async function saveCurrentProfile() {
     }
     console.log('[saveCurrentProfile] Success:', data);
     upsertSavedProfileLocally(data);
+    if (typeof window.prefetchAssistantSnapshot === 'function' && data?.id) {
+      Promise.resolve(window.prefetchAssistantSnapshot('saved_profile', data.id)).catch(() => {});
+    }
     showToast(`✦ ${profileName} saved to Profiles!`);
     if (btn) { btn.classList.add('saved'); btn.innerHTML = '✅ Saved to Profiles'; btn.disabled = false; }
   } catch(e) {
@@ -1194,6 +1318,8 @@ function loadProfileIntoCalculator() {
   const p = currentDetailProfile;
   closeProfileDetail();
   switchTab('home');
+  setLookupMode('saved_profile');
+  queueLookupMode('saved_profile');
 
   const resultsCard = document.getElementById('card-results');
   if (resultsCard && !resultsCard.classList.contains('hidden')) {
@@ -1210,7 +1336,7 @@ function loadProfileIntoCalculator() {
     if (mnEl)  mnEl.value  = p.middle_name || '';
     if (lnEl)  lnEl.value  = p.last_name   || '';
     if (dobEl) dobEl.value = p.dob         || '';
-    if (emEl && !emEl.value) emEl.value = currentUser?.email || '';
+    if (emEl) emEl.value = currentUser?.email || '';
     setTimeout(runCalculation, 150);
   }, 300);
 }
@@ -1259,11 +1385,21 @@ function closeAccountSheet() {
 
 function signOutAndShowSplash() {
   closeAccountSheet();
-  signOut().then(() => {
-    showSplash();
-    showAuthModal('login');
-  });
+  Promise.resolve(signOut())
+    .then(() => {
+      setLookupMode('guest');
+      queueLookupMode(null);
+      showSplash();
+      showAuthModal('login');
+    })
+    .catch(error => {
+      console.error('[signOutAndShowSplash] Failed:', error);
+      showToast(`Could not sign out: ${error?.message || 'unknown error'}`, 'error');
+    });
 }
+
+window.signOutAndShowSplash = signOutAndShowSplash;
+window.startTemporaryLookup = startTemporaryLookup;
 
 /* ─────────────────────────────────────────────────────────────
    INIT

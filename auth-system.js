@@ -106,7 +106,8 @@ async function signIn(email, password) {
   return data;
 }
 async function signOut() {
-  await sb.auth.signOut();
+  const { error } = await sb.auth.signOut();
+  if (error) throw error;
   currentUser = null; userSettings = null; savedProfiles = [];
   renderSavedProfiles();
   updateHeaderAuthUI();
@@ -114,6 +115,8 @@ async function signOut() {
   closeSidebar();
   showToast('Logged out ✦');
 }
+
+window.signOut = signOut;
 
 async function deleteProfile(id) {
   if (!currentUser) return;
