@@ -1,4 +1,7 @@
 {
+  "scripts": {
+    "build:ai-knowledge": "node scripts/build-ai-knowledge-seed.mjs"
+  },
   "dependencies": {
     "jsdom": "^28.1.0"
   }
