@@ -12,6 +12,32 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
 let currentUser   = null;
 let userSettings  = null;
 let savedProfiles = [];
+const AUTH_DISABLED = true;
+
+function getUserMetadataValue(key) {
+  return String(currentUser?.user_metadata?.[key] || '').trim();
+}
+
+function getCurrentUserPreferredName() {
+  return (
+    String(userSettings?.own_first_name || '').trim() ||
+    getUserMetadataValue('first_name') ||
+    String(currentUser?.email || '').split('@')[0] ||
+    'Account'
+  );
+}
+
+window.getCurrentUserPreferredName = getCurrentUserPreferredName;
+
+if (AUTH_DISABLED) {
+  userSettings = {
+    is_unlocked: true,
+    own_first_name: '',
+    own_last_name: '',
+    own_email: ''
+  };
+  savedProfiles = [];
+}
 
 // ── Helpers ───────────────────────────────────────────────
 function isUnlocked() {
@@ -42,22 +68,53 @@ function showToast(msg, type = 'success') {
 
 // ── Database helpers ──────────────────────────────────────
 async function loadUserSettings() {
+  if (AUTH_DISABLED) {
+    userSettings = userSettings || {
+      is_unlocked: true,
+      own_first_name: '',
+      own_last_name: '',
+      own_email: ''
+    };
+    return;
+  }
   if (!currentUser) { userSettings = null; return; }
+  const metadataFirst = getUserMetadataValue('first_name');
+  const metadataLast = getUserMetadataValue('last_name');
   const { data, error } = await sb
     .from('user_settings').select('*').eq('id', currentUser.id).single();
   if (error) {
     // Row might not exist yet — create it
     const { data: created } = await sb
       .from('user_settings')
-      .insert({ id: currentUser.id, email: currentUser.email, is_unlocked: true })
+      .insert({
+        id: currentUser.id,
+        email: currentUser.email,
+        is_unlocked: true,
+        own_first_name: metadataFirst || null,
+        own_last_name: metadataLast || null,
+        own_email: currentUser.email || null
+      })
       .select().single();
-    userSettings = created || { is_unlocked: true };
+    userSettings = created || {
+      is_unlocked: true,
+      own_first_name: metadataFirst || '',
+      own_last_name: metadataLast || '',
+      own_email: currentUser.email || ''
+    };
   } else {
     userSettings = { ...data, is_unlocked: true };
+    if (!userSettings.own_first_name && metadataFirst) userSettings.own_first_name = metadataFirst;
+    if (!userSettings.own_last_name && metadataLast) userSettings.own_last_name = metadataLast;
+    if (!userSettings.own_email && currentUser.email) userSettings.own_email = currentUser.email;
   }
 }
 
 async function loadSavedProfiles() {
+  if (AUTH_DISABLED) {
+    savedProfiles = [];
+    renderSavedProfiles();
+    return;
+  }
   if (!currentUser) { savedProfiles = []; renderSavedProfiles(); return; }
   const { data, error } = await withTimeout(
     sb
@@ -81,6 +138,13 @@ async function loadSavedProfiles() {
 
 // ── Auth state listener ───────────────────────────────────
 sb.auth.onAuthStateChange(async (event, session) => {
+  if (AUTH_DISABLED) {
+    currentUser = null;
+    userSettings = userSettings || { is_unlocked: true, own_first_name: '', own_last_name: '', own_email: '' };
+    savedProfiles = [];
+    updateHeaderAuthUI();
+    return;
+  }
   currentUser = session?.user ?? null;
   if (currentUser) {
     await loadUserSettings();
@@ -95,17 +159,35 @@ sb.auth.onAuthStateChange(async (event, session) => {
 });
 
 // ── Sign up / Sign in / Sign out ─────────────────────────
-async function signUp(email, password) {
-  const { data, error } = await sb.auth.signUp({ email, password });
+async function signUp(email, password, profile = {}) {
+  if (AUTH_DISABLED) return { user: null, session: null };
+  const firstName = String(profile.firstName || '').trim();
+  const lastName = String(profile.lastName || '').trim();
+  const { data, error } = await sb.auth.signUp({
+    email,
+    password,
+    options: {
+      data: {
+        first_name: firstName,
+        last_name: lastName
+      }
+    }
+  });
   if (error) throw error;
   return data;
 }
 async function signIn(email, password) {
+  if (AUTH_DISABLED) return { user: null, session: null };
   const { data, error } = await sb.auth.signInWithPassword({ email, password });
   if (error) throw error;
   return data;
 }
 async function signOut() {
+  if (AUTH_DISABLED) {
+    currentUser = null; userSettings = userSettings || { is_unlocked: true }; savedProfiles = [];
+    updateHeaderAuthUI(); renderSavedProfiles();
+    return;
+  }
   const { error } = await sb.auth.signOut();
   if (error) throw error;
   currentUser = null; userSettings = null; savedProfiles = [];
@@ -119,6 +201,7 @@ async function signOut() {
 window.signOut = signOut;
 
 async function deleteProfile(id) {
+  if (AUTH_DISABLED) return;
   if (!currentUser) return;
   await sb.from('saved_profiles').delete().eq('id', id).eq('user_id', currentUser.id);
   savedProfiles = savedProfiles.filter(p => p.id !== id);
@@ -174,9 +257,48 @@ function savePromptNo() {
   document.getElementById('save-prompt-overlay').classList.remove('visible');
   if (pendingRestart) { pendingRestart = false; doActualRestart(); }
 }
+handleRestartWithPrompt = function() {
+  pendingRestart = false;
+  if (typeof window.startFreshChart === 'function') {
+    window.startFreshChart();
+    return;
+  }
+  doActualRestart();
+};
+
+savePromptYes = function() {
+  document.getElementById('save-prompt-overlay')?.classList.remove('visible');
+  pendingRestart = false;
+  if (typeof window.startFreshChart === 'function') {
+    window.startFreshChart();
+    return;
+  }
+  doActualRestart();
+};
+
+savePromptNo = function() {
+  document.getElementById('save-prompt-overlay')?.classList.remove('visible');
+  pendingRestart = false;
+  if (typeof window.startFreshChart === 'function') {
+    window.startFreshChart();
+    return;
+  }
+  doActualRestart();
+};
+
+window.handleRestartWithPrompt = handleRestartWithPrompt;
+window.savePromptYes = savePromptYes;
+window.savePromptNo = savePromptNo;
+
 function doActualRestart() {
+  if (typeof window.startFreshChart === 'function') {
+    window.startFreshChart();
+    return;
+  }
   // Call the existing restart logic in script.js
-  if (typeof restartApp === 'function') restartApp();
+  if (typeof App !== 'undefined' && typeof App.restart === 'function') {
+    App.restart();
+  } else if (typeof restartApp === 'function') restartApp();
   else {
     ['card-results','card-loading','monthly-accordion','sales-section','services-section'].forEach(id => {
       const el = document.getElementById(id);
@@ -184,6 +306,7 @@ function doActualRestart() {
     });
     const form = document.getElementById('card-form');
     if (form) form.classList.remove('hidden');
+    document.getElementById('py-form')?.reset();
   }
   // Reset save button
   const btn = document.getElementById('save-profile-btn');
@@ -227,19 +350,29 @@ function paywallNavHandler(e) {
 
 // ── UI: Auth Modal ────────────────────────────────────────
 function showAuthModal(tab = 'login') {
+  if (AUTH_DISABLED) return;
   document.getElementById('auth-overlay').classList.add('visible');
   switchAuthTab(tab);
-  setTimeout(() => document.querySelector('#auth-overlay .auth-input')?.focus(), 120);
+  setTimeout(focusActiveAuthInput, 120);
 }
 function closeAuthModal() {
+  if (AUTH_DISABLED) return;
   document.getElementById('auth-overlay').classList.remove('visible');
   clearAuthMessages();
 }
 function switchAuthTab(tab) {
+  if (AUTH_DISABLED) return;
   document.querySelectorAll('.auth-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
   document.getElementById('auth-login-form').style.display = tab === 'login' ? 'block' : 'none';
   document.getElementById('auth-register-form').style.display = tab === 'register' ? 'block' : 'none';
   clearAuthMessages();
+  setTimeout(focusActiveAuthInput, 0);
+}
+function focusActiveAuthInput() {
+  const activeForm = document.getElementById('auth-register-form')?.style.display !== 'none'
+    ? document.getElementById('auth-register-form')
+    : document.getElementById('auth-login-form');
+  activeForm?.querySelector('.auth-input')?.focus();
 }
 function clearAuthMessages() {
   ['auth-error','auth-success'].forEach(id => {
@@ -257,6 +390,7 @@ function showAuthSuccess(msg) {
 }
 
 async function handleLogin(e) {
+  if (AUTH_DISABLED) return;
   e.preventDefault();
   clearAuthMessages();
   const email = document.getElementById('login-email').value.trim();
@@ -276,20 +410,29 @@ async function handleLogin(e) {
 }
 
 async function handleRegister(e) {
+  if (AUTH_DISABLED) return;
   e.preventDefault();
   clearAuthMessages();
+  const firstName = document.getElementById('register-first-name')?.value.trim() || '';
+  const lastName = document.getElementById('register-last-name')?.value.trim() || '';
   const email = document.getElementById('register-email').value.trim();
   const password = document.getElementById('register-password').value;
   const confirm = document.getElementById('register-confirm').value;
   const btn = document.getElementById('register-submit-btn');
+  if (!firstName) { showAuthError('Please enter your first name.'); return; }
   if (!email || !password || !confirm) { showAuthError('Please fill in all fields.'); return; }
   if (password.length < 6) { showAuthError('Password must be at least 6 characters.'); return; }
   if (password !== confirm) { showAuthError('Passwords do not match.'); return; }
   btn.disabled = true; btn.textContent = 'Creating account…';
   try {
-    await signUp(email, password);
+    const data = await signUp(email, password, { firstName, lastName });
+    if (data?.session?.user) {
+      showToast(`Welcome, ${firstName}! âœ¦`);
+      closeAuthModal();
+    } else {
     showAuthSuccess('✅ Account created! Check your email to confirm, then sign in.');
     setTimeout(() => switchAuthTab('login'), 2500);
+    }
   } catch (err) {
     showAuthError(err.message || 'Registration failed. Please try again.');
   } finally {
@@ -298,6 +441,49 @@ async function handleRegister(e) {
 }
 
 // ── UI: Unlock Modal ──────────────────────────────────────
+handleRegister = async function(e) {
+  if (AUTH_DISABLED) return;
+  e.preventDefault();
+  clearAuthMessages();
+
+  const firstName = document.getElementById('register-first-name')?.value.trim() || '';
+  const lastName = document.getElementById('register-last-name')?.value.trim() || '';
+  const email = document.getElementById('register-email')?.value.trim() || '';
+  const password = document.getElementById('register-password')?.value || '';
+  const confirm = document.getElementById('register-confirm')?.value || '';
+  const btn = document.getElementById('register-submit-btn');
+
+  if (!firstName) { showAuthError('Please enter your first name.'); return; }
+  if (!email || !password || !confirm) { showAuthError('Please fill in all fields.'); return; }
+  if (password.length < 6) { showAuthError('Password must be at least 6 characters.'); return; }
+  if (password !== confirm) { showAuthError('Passwords do not match.'); return; }
+
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Creating account...';
+  }
+
+  try {
+    const data = await signUp(email, password, { firstName, lastName });
+    if (data?.session?.user) {
+      showToast(`Welcome, ${firstName}!`);
+      closeAuthModal();
+    } else {
+      showAuthSuccess('Account created! Check your email to confirm, then sign in.');
+      setTimeout(() => switchAuthTab('login'), 2500);
+    }
+  } catch (err) {
+    showAuthError(err.message || 'Registration failed. Please try again.');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Create Account';
+    }
+  }
+};
+
+window.handleRegister = handleRegister;
+
 function showUnlockModal() {
   closeUnlockModal();
 }
@@ -351,8 +537,10 @@ function toggleSidebarSection(id) { document.getElementById(id)?.classList.toggl
 function updateHeaderAuthUI() {
   const area = document.getElementById('header-auth-area');
   if (area) {
-    if (currentUser) {
-      const name = (currentUser.email || '').split('@')[0];
+    if (AUTH_DISABLED) {
+      area.innerHTML = '';
+    } else if (currentUser) {
+      const name = getCurrentUserPreferredName();
       area.innerHTML = `<button class="header-auth-btn" onclick="openAccountSheet()">👤 ${name}</button>`;
     } else {
       area.innerHTML = `<button class="header-auth-btn" onclick="showAuthModal('login')">Sign In / Register</button>`;

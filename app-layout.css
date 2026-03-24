@@ -16,6 +16,8 @@
   overflow: hidden;
 }
 #auth-splash.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+.auth-disabled #auth-splash,
+.auth-disabled #auth-overlay { display: none !important; }
 
 /* Splash background orbs */
 .splash-orb {

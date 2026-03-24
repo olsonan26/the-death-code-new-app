@@ -5,6 +5,8 @@
    ═══════════════════════════════════════════════════════════ */
 'use strict';
 
+const AUTH_UI_DISABLED = true;
+
 /* ─────────────────────────────────────────────────────────────
    STUB: keep auth-system.js happy (sidebar removed in new layout)
 ───────────────────────────────────────────────────────────── */
@@ -20,6 +22,7 @@ let activeTab = 'home';
 let _homeRestoreInFlight = false;
 let currentLookupMode = 'guest';
 let pendingLookupMode = null;
+const PROFILE_SAVING_ENABLED = false;
 
 function setLookupMode(mode) {
   currentLookupMode = mode || 'guest';
@@ -78,6 +81,11 @@ function switchTab(tabName) {
   if (typeof window.closeAIProfilePicker === 'function') {
     window.closeAIProfilePicker();
   }
+  // Redirect old 'ai' tab calls to floating panel
+  if (tabName === 'ai') {
+    if (typeof toggleAdvisorPanel === 'function') toggleAdvisorPanel();
+    return;
+  }
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-tab-btn').forEach(b => b.classList.remove('active'));
 
@@ -89,8 +97,8 @@ function switchTab(tabName) {
 
   if (tabName === 'profiles')  { loadSavedProfilesIfNeeded(); renderProfilesPanel(); }
   if (tabName === 'home')      ensureHomeDashboardState();
-  if (tabName === 'ai' && typeof window.initializeAIAdvisorTab === 'function') {
-    window.initializeAIAdvisorTab();
+  if (tabName === 'daycal' && typeof initDayCalendarTab === 'function') {
+    initDayCalendarTab();
   }
 }
 
@@ -103,14 +111,16 @@ function hideSplash() {
   if (splash) splash.classList.add('hidden');
 }
 function showSplash() {
+  if (AUTH_UI_DISABLED) return;
   const splash = document.getElementById('auth-splash');
   if (splash) splash.classList.remove('hidden');
 }
-function splashCreateAccount() { showAuthModal('register'); }
-function splashSignIn()        { showAuthModal('login'); }
-function splashGuestMode()     { showAuthModal('login'); }
+function splashCreateAccount() { if (typeof startFreshChart === 'function') startFreshChart(); }
+function splashSignIn()        { if (typeof startFreshChart === 'function') startFreshChart(); }
+function splashGuestMode()     { if (typeof startFreshChart === 'function') startFreshChart(); }
 
 async function getActiveUser() {
+  if (AUTH_UI_DISABLED) return null;
   if (currentUser) return currentUser;
   const { data, error } = await sb.auth.getSession();
   if (error) {
@@ -246,8 +256,19 @@ function getCurrentHomeProfileName() {
   if (liveFirst) return liveFirst;
   const ownProfile = getOwnProfileSource();
   if (ownProfile?.own_first_name) return ownProfile.own_first_name;
+  if (typeof window.getCurrentUserPreferredName === 'function') {
+    return window.getCurrentUserPreferredName();
+  }
   if (currentUser?.email) return currentUser.email.split('@')[0];
   return 'Guest';
+}
+
+function getAccountDisplayName() {
+  if (typeof window.getCurrentUserPreferredName === 'function') {
+    return window.getCurrentUserPreferredName();
+  }
+  const ownProfile = getOwnProfileSource();
+  return ownProfile?.own_first_name || (currentUser?.email || '').split('@')[0] || 'Account';
 }
 
 function getCurrentHomePYNumber() {
@@ -378,6 +399,7 @@ function hookResultsChoiceScreen() {
     closeResultsChoice();
     renderHomeExplorePanel();
     refreshHomeDashboard();
+    configureResultsActionButtons();
     if (currentUser && shouldPersistOwnProfileFromForm()) {
       setTimeout(saveUserOwnProfile, 1200);
     }
@@ -435,6 +457,17 @@ function showResultsChoiceScreen() {
 
 function closeResultsChoice() {
   document.getElementById('results-choice-overlay')?.classList.remove('visible');
+}
+
+function configureResultsActionButtons() {
+  const wrap = document.querySelector('#card-results .restart-wrap');
+  if (!wrap) return;
+  wrap.innerHTML = `
+    <button id="restart-btn" class="btn-ghost" type="button"
+      aria-label="Start a new chart"
+      onclick="startFreshChart()">
+      New Chart
+    </button>`;
 }
 
 function upsertSavedProfileLocally(profile) {
@@ -624,7 +657,7 @@ function refreshHomeDashboard() {
   if (!greetEl) return;
 
   if (currentUser) {
-    const fn      = userSettings?.own_first_name || (currentUser.email || '').split('@')[0];
+    const fn      = getAccountDisplayName();
     const initial = (fn[0] || '?').toUpperCase();
     greetEl.textContent = fn;
     if (avatarBtn) avatarBtn.textContent = initial;
@@ -706,7 +739,7 @@ function refreshHomeDashboard() {
   const summaryBtn = document.querySelector('.home-summary-cta');
 
   const source = getOwnProfileSource();
-  const displayName = source?.own_first_name || (currentUser?.email || '').split('@')[0] || 'Guest';
+  const displayName = currentUser ? getAccountDisplayName() : 'Guest';
   const initial = (displayName[0] || '?').toUpperCase();
   const pyNum = getCurrentHomePYNumber();
   const hasSavedProfile = !!(currentUser && hasOwnProfileData(source));
@@ -738,22 +771,20 @@ function refreshHomeDashboard() {
   if (summaryTitleEl) {
     summaryTitleEl.textContent = currentUser
       ? `Welcome back, ${displayName}.`
-      : 'Your account dashboard.';
+      : 'Your reading dashboard.';
   }
   if (summarySubEl) {
-    summarySubEl.textContent = currentUser
-      ? 'Explore your reading, save profiles, or run a separate lookup anytime.'
-      : 'Sign in to save profiles and keep your account in one place.';
+    summarySubEl.textContent = 'Explore your reading or start a new chart anytime.';
   }
-  if (summaryNameEl) summaryNameEl.textContent = currentUser ? displayName : 'Guest mode';
+  if (summaryNameEl) summaryNameEl.textContent = currentUser ? displayName : 'Open mode';
   if (summaryPyEl) summaryPyEl.textContent = pyNum && pyNum !== 'â€”' ? `Personal Year ${pyNum}` : 'Personal Year --';
   if (summaryStatusEl) {
-    summaryStatusEl.textContent = !currentUser
-      ? 'Sign in to save your Home'
-      : (temporaryLookupActive ? 'Separate lookup active' : readingReady ? 'Reading is open on Home' : hasSavedProfile ? 'Account profile saved' : 'Ready when you are');
+    summaryStatusEl.textContent = temporaryLookupActive
+      ? 'Separate lookup active'
+      : (readingReady ? 'Reading is open on Home' : 'Ready when you are');
   }
   if (summaryBtn) {
-    summaryBtn.textContent = hasSavedProfile ? 'Open My Reading' : 'Set Up My Reading';
+    summaryBtn.textContent = readingReady ? 'Open My Reading' : 'Start My Reading';
   }
 }
 
@@ -765,11 +796,6 @@ function openAddPersonModal() {
 }
 
 function startTemporaryLookup() {
-  if (!currentUser) {
-    showAuthModal('login');
-    return;
-  }
-
   closeAccountSheet();
   closeProfileDetail();
   closeResultsChoice();
@@ -792,10 +818,58 @@ function startTemporaryLookup() {
     if (mnEl) mnEl.value = '';
     if (lnEl) lnEl.value = '';
     if (dobEl) dobEl.value = '';
-    if (emEl) emEl.value = currentUser?.email || '';
+    if (emEl) emEl.value = '';
     goHomeTop();
     refreshHomeDashboard();
     fnEl?.focus();
+  }, 140);
+}
+
+function startOwnProfileSetup() {
+  if (AUTH_UI_DISABLED) {
+    startFreshChart();
+    return;
+  }
+  if (!currentUser) {
+    showAuthModal('login');
+    return;
+  }
+
+  const source = getOwnProfileSource();
+  const metadata = currentUser?.user_metadata || {};
+
+  _homeRestoreInFlight = true;
+  closeAccountSheet();
+  closeProfileDetail();
+  closeResultsChoice();
+  switchTab('home');
+
+  setLookupMode('own');
+  queueLookupMode('own');
+
+  if (typeof App !== 'undefined' && typeof App.restart === 'function') {
+    App.restart();
+  }
+
+  setTimeout(() => {
+    const fnEl  = document.getElementById('firstName');
+    const mnEl  = document.getElementById('middleName');
+    const lnEl  = document.getElementById('lastName');
+    const dobEl = document.getElementById('dob');
+    const emEl  = document.getElementById('email');
+
+    if (fnEl) fnEl.value = source?.own_first_name || metadata.first_name || '';
+    if (mnEl) mnEl.value = source?.own_middle_name || '';
+    if (lnEl) lnEl.value = source?.own_last_name || metadata.last_name || '';
+    if (dobEl) dobEl.value = normalizeDateForInput(source?.own_dob || '');
+    if (emEl) emEl.value = source?.own_email || currentUser?.email || '';
+
+    _homeRestoreInFlight = false;
+    goHomeTop();
+    if (dobEl?.value) dobEl.focus();
+    else fnEl?.focus();
+    refreshHomeDashboard();
+    showToast('Update your name or birthday, then tap Reveal My Personal Year.');
   }, 140);
 }
 
@@ -814,6 +888,12 @@ function closeAddPersonModal() {
 }
 
 async function submitAddPerson() {
+  if (AUTH_UI_DISABLED) {
+    closeAddPersonModal();
+    startFreshChart();
+    showToast('Login is turned off right now. Use Home to run a new chart.');
+    return;
+  }
   // Re-check login state first (before disabling button)
   const activeUser = await getActiveUser();
   if (!activeUser) { closeAddPersonModal(); showAuthModal('login'); return; }
@@ -928,6 +1008,10 @@ function computePY(dobStr) {
    SAVE CURRENT PROFILE (from home results) — hardened version
 ───────────────────────────────────────────────────────────── */
 async function saveCurrentProfile() {
+  if (AUTH_UI_DISABLED) {
+    showToast('Login is turned off right now. Use New Chart to start over anytime.');
+    return;
+  }
   const activeUser = await getActiveUser();
   if (!activeUser) { showAuthModal('login'); return; }
 
@@ -1360,11 +1444,15 @@ function getPYBlurb(num) {
    ACCOUNT SHEET
 ───────────────────────────────────────────────────────────── */
 function openAccountSheet() {
+  if (AUTH_UI_DISABLED) {
+    startFreshChart({ focusFirst: false });
+    return;
+  }
   if (!currentUser) { showAuthModal('login'); return; }
   const overlay = document.getElementById('account-sheet-overlay');
   if (!overlay) return;
 
-  const name    = userSettings?.own_first_name || (currentUser.email || '').split('@')[0];
+  const name    = getAccountDisplayName();
   const initial = (name[0] || '?').toUpperCase();
 
   const asAvatar = document.getElementById('as-avatar');
@@ -1383,14 +1471,19 @@ function closeAccountSheet() {
   document.getElementById('account-sheet-overlay')?.classList.remove('visible');
 }
 
-function signOutAndShowSplash() {
+function signOutAndShowSplash(defaultTab = 'login') {
+  if (AUTH_UI_DISABLED) {
+    hideSplash();
+    startFreshChart({ focusFirst: false });
+    return;
+  }
   closeAccountSheet();
   Promise.resolve(signOut())
     .then(() => {
       setLookupMode('guest');
       queueLookupMode(null);
       showSplash();
-      showAuthModal('login');
+      showAuthModal(defaultTab);
     })
     .catch(error => {
       console.error('[signOutAndShowSplash] Failed:', error);
@@ -1399,13 +1492,242 @@ function signOutAndShowSplash() {
 }
 
 window.signOutAndShowSplash = signOutAndShowSplash;
+window.startOwnProfileSetup = startOwnProfileSetup;
 window.startTemporaryLookup = startTemporaryLookup;
+
+/* Profiles saving is temporarily disabled so Home always starts fresh. */
+function clearDisabledProfileCaches() {
+  try {
+    const ownKey = typeof getOwnProfileStorageKey === 'function' ? getOwnProfileStorageKey() : null;
+    const savedKey = typeof getSavedProfilesStorageKey === 'function' ? getSavedProfilesStorageKey() : null;
+    if (ownKey) localStorage.removeItem(ownKey);
+    if (savedKey) localStorage.removeItem(savedKey);
+  } catch (error) {
+    console.warn('[clearDisabledProfileCaches] Skipped:', error);
+  }
+}
+
+function forceVisualHomeReset() {
+  if (typeof App !== 'undefined') {
+    if (typeof App.cancelTypewriter === 'function') {
+      App.cancelTypewriter();
+    }
+    App.cancelTypewriter = null;
+    App.userData = null;
+    App.pyResult = null;
+  }
+
+  if (typeof AppState !== 'undefined') {
+    AppState.current = 'form';
+  }
+
+  document.getElementById('py-form')?.reset();
+
+  const fieldIds = ['firstName', 'middleName', 'lastName', 'dob'];
+  fieldIds.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+
+  const emailEl = document.getElementById('email');
+  if (emailEl) emailEl.value = currentUser?.email || '';
+
+  const resultsGreeting = document.getElementById('results-greeting');
+  if (resultsGreeting) resultsGreeting.textContent = 'Hello,';
+
+  const pyNumber = document.getElementById('py-number');
+  if (pyNumber) pyNumber.textContent = '—';
+
+  const pyYear = document.getElementById('py-year');
+  if (pyYear) pyYear.textContent = '';
+
+  const typewriterText = document.getElementById('typewriter-text');
+  if (typewriterText) typewriterText.innerHTML = '';
+
+  const twCursor = document.getElementById('tw-cursor');
+  if (twCursor) twCursor.classList.remove('hidden-cursor');
+
+  const monthlyList = document.getElementById('monthly-list');
+  if (monthlyList) monthlyList.innerHTML = '';
+
+  ['card-loading', 'card-results', 'monthly-accordion', 'services-section', 'sales-section'].forEach(id => {
+    document.getElementById(id)?.classList.add('hidden');
+  });
+  document.getElementById('card-form')?.classList.remove('hidden');
+
+  document.querySelectorAll('.is-error').forEach(el => el.classList.remove('is-error'));
+  ['firstName-error', 'middleName-error', 'lastName-error', 'dob-error', 'email-error'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = '';
+  });
+
+  const savePrompt = document.getElementById('save-prompt-overlay');
+  if (savePrompt) savePrompt.classList.remove('visible');
+
+  closeResultsChoice();
+}
+
+function startFreshChart(options = {}) {
+  const { focusFirst = true } = options;
+
+  closeAddPersonModal();
+  closeProfileDetail();
+  closeAccountSheet();
+  closeResultsChoice();
+  setLookupMode('guest');
+  queueLookupMode(null);
+  _homeRestoreInFlight = false;
+  savedProfiles = [];
+  clearDisabledProfileCaches();
+
+  if (activeTab !== 'home') {
+    switchTab('home');
+  }
+
+  forceVisualHomeReset();
+
+  if (typeof App !== 'undefined' && typeof App.restart === 'function') {
+    App.restart();
+  } else if (typeof restartApp === 'function') {
+    restartApp();
+  }
+
+  setTimeout(() => {
+    forceVisualHomeReset();
+    renderHomeExplorePanel();
+    refreshHomeDashboard();
+    configureResultsActionButtons();
+    goHomeTop();
+
+    if (focusFirst) {
+      document.getElementById('firstName')?.focus();
+    }
+  }, 140);
+
+  setTimeout(forceVisualHomeReset, 450);
+  setTimeout(forceVisualHomeReset, 900);
+}
+
+const _originalGetOwnProfileSource = getOwnProfileSource;
+const _originalHasOwnProfileData = hasOwnProfileData;
+
+getOwnProfileSource = function() {
+  if (!PROFILE_SAVING_ENABLED) return {};
+  return _originalGetOwnProfileSource();
+};
+
+hasOwnProfileData = function(source = getOwnProfileSource()) {
+  if (!PROFILE_SAVING_ENABLED) return false;
+  return _originalHasOwnProfileData(source);
+};
+
+shouldPersistOwnProfileFromForm = function() {
+  return false;
+};
+
+saveUserOwnProfile = async function() {
+  return null;
+};
+
+autoLoadUserProfile = function() {
+  _homeRestoreInFlight = false;
+  return false;
+};
+
+restoreOwnProfileReading = function() {
+  _homeRestoreInFlight = false;
+  return false;
+};
+
+ensureHomeDashboardState = function() {
+  renderHomeExplorePanel();
+  refreshHomeDashboard();
+  configureResultsActionButtons();
+
+  if (currentUser) {
+    const emailEl = document.getElementById('email');
+    if (emailEl && !emailEl.value) {
+      emailEl.value = currentUser.email || '';
+    }
+  }
+
+  _homeRestoreInFlight = false;
+};
+
+routeLoggedInUser = function() {
+  startFreshChart({ focusFirst: false });
+};
+
+openAddPersonModal = function() {
+  startFreshChart();
+  showToast('Profile saving is off for now. Starting a new chart instead.');
+};
+
+submitAddPerson = async function() {
+  closeAddPersonModal();
+  startFreshChart();
+  showToast('Profile saving is off for now. Enter a new chart on Home instead.');
+};
+
+saveCurrentProfile = async function() {
+  showToast('Profile saving is off for now. Use New Chart to start over anytime.');
+};
+
+loadSavedProfilesIfNeeded = async function() {
+  savedProfiles = [];
+  renderProfilesPanel();
+};
+
+renderProfilesPanel = function() {
+  const container = document.getElementById('profiles-panel-content');
+  if (!container) return;
+
+  const header = `
+    <div class="panel-topbar panel-topbar--split">
+      <button class="panel-back-btn" type="button" onclick="goHomeTab()" aria-label="Back to Home">‹</button>
+      <div class="panel-topbar-copy">
+        <div class="panel-topbar-title">My Profiles</div>
+        <div class="panel-topbar-sub">Profile saving is turned off for now while we keep charts starting fresh.</div>
+      </div>
+      <div class="panel-topbar-meta">Off</div>
+    </div>`;
+
+  container.innerHTML = `
+    ${header}
+    <div class="profiles-empty">
+      <span class="profiles-empty-icon">↺</span>
+      <div class="profiles-empty-title">Start a new chart anytime</div>
+      <div class="profiles-empty-sub">Use Home or the center button to begin a fresh reading without saving a profile first.</div>
+      <button class="profiles-empty-btn" onclick="startFreshChart()">Start New Chart</button>
+    </div>`;
+};
+
+renderSavedProfiles = function() {
+  if (activeTab === 'profiles') renderProfilesPanel();
+  const list = document.getElementById('sidebar-profiles-list');
+  if (list) list.innerHTML = '';
+};
+
+window.startFreshChart = startFreshChart;
+window.openAddPersonModal = openAddPersonModal;
+window.submitAddPerson = submitAddPerson;
+window.saveCurrentProfile = saveCurrentProfile;
+window.ensureHomeDashboardState = ensureHomeDashboardState;
+window.routeLoggedInUser = routeLoggedInUser;
+window.renderProfilesPanel = renderProfilesPanel;
+window.renderSavedProfiles = renderSavedProfiles;
 
 /* ─────────────────────────────────────────────────────────────
    INIT
 ───────────────────────────────────────────────────────────── */
 document.addEventListener('DOMContentLoaded', () => {
+  if (AUTH_UI_DISABLED) {
+    hideSplash();
+    document.getElementById('auth-splash')?.style.setProperty('display', 'none');
+    document.getElementById('auth-overlay')?.style.setProperty('display', 'none');
+  }
   switchTab('home');
+  configureResultsActionButtons();
 
   // Hook results choice screen once App is defined
   setTimeout(hookResultsChoiceScreen, 200);
@@ -1414,6 +1736,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // listener that loads userSettings + savedProfiles. We hook into it AFTER
   // those are ready by waiting for the auth-system listener to finish.
   sb.auth.onAuthStateChange(async (event, session) => {
+    if (AUTH_UI_DISABLED) return;
     if (session && session.user) {
       // User just logged in or session restored → hide splash
       hideSplash();
@@ -1445,6 +1768,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // On fresh page load — check existing session
   sb.auth.getSession().then(async ({ data }) => {
+    if (AUTH_UI_DISABLED) {
+      hideSplash();
+      ensureHomeDashboardState();
+      return;
+    }
     if (data?.session) {
       // Already logged in — hide splash immediately
       hideSplash();

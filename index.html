@@ -20,6 +20,7 @@
     <link rel="stylesheet" href="app-layout.css" />
     <link rel="stylesheet" href="case-studies.css" />
     <link rel="stylesheet" href="chart.css" />
+    <link rel="stylesheet" href="day-calendar.css" />
     <!-- Supabase JS CDN -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 </head>
@@ -36,7 +37,7 @@
     <!-- ════════════════════════════════════════════════════ -->
     <!-- AUTH SPLASH — First screen new users see           -->
     <!-- ════════════════════════════════════════════════════ -->
-    <div id="auth-splash">
+    <div id="auth-splash" style="display:none">
         <div class="splash-orb splash-orb-1"></div>
         <div class="splash-orb splash-orb-2"></div>
         <div class="splash-logo-ring">
@@ -90,13 +91,15 @@
                     <div class="home-summary-card">
                         <div class="home-summary-eyebrow">Home Dashboard</div>
                         <h2 class="home-summary-title" id="home-summary-title">Your account dashboard.</h2>
-                        <p class="home-summary-sub" id="home-summary-sub">Explore your reading, save profiles, or run a separate lookup anytime.</p>
+                        <p class="home-summary-sub" id="home-summary-sub">Explore your reading or start a new chart
+                            anytime.</p>
                         <div class="home-summary-meta">
                             <span class="home-summary-pill" id="home-summary-name">Guest mode</span>
                             <span class="home-summary-pill" id="home-summary-py">Personal Year --</span>
                             <span class="home-summary-pill" id="home-summary-status">Ready when you are</span>
                         </div>
-                        <button class="home-summary-cta" type="button" onclick="focusHomeReading()">Open My Reading</button>
+                        <button class="home-summary-cta" type="button" onclick="focusHomeReading()">Open My
+                            Reading</button>
                     </div>
 
                     <div class="home-explore-panel">
@@ -247,234 +250,193 @@
                             </div>
                         </div>
 
-                    <!-- Monthly Breakdown Accordion -->
-                    <div class="monthly-accordion hidden" id="monthly-accordion" aria-label="Monthly Guidance">
-                        <div class="monthly-accordion__header">
-                            <span class="monthly-accordion__icon" aria-hidden="true">🗓</span>
-                            <h2 class="monthly-accordion__title">Monthly Guidance</h2>
-                            <span class="monthly-accordion__sub">Click a month to expand your guidance</span>
+                        <!-- Monthly Breakdown Accordion -->
+                        <div class="monthly-accordion hidden" id="monthly-accordion" aria-label="Monthly Guidance">
+                            <div class="monthly-accordion__header">
+                                <span class="monthly-accordion__icon" aria-hidden="true">🗓</span>
+                                <h2 class="monthly-accordion__title">Monthly Guidance</h2>
+                                <span class="monthly-accordion__sub">Click a month to expand your guidance</span>
+                            </div>
+                            <div class="monthly-accordion__list" id="monthly-list" role="list"></div>
                         </div>
-                        <div class="monthly-accordion__list" id="monthly-list" role="list"></div>
-                    </div>
 
-                    <!-- Save Profile Button -->
-                    <div class="restart-wrap" style="flex-direction:column; gap:10px;">
-                        <button id="save-profile-btn" class="save-profile-btn" onclick="saveCurrentProfile()">
+                        <!-- Save Profile Button -->
+                        <div class="restart-wrap" style="flex-direction:column; gap:10px;">
                             💾 Save to Profiles
-                        </button>
-                        <button id="restart-btn" class="btn-ghost"
-                            aria-label="Start over and calculate another Personal Year"
-                            onclick="handleRestartWithPrompt()">
-                            ↺ Calculate Another (Start Over)
-                        </button>
-                    </div>
+                            </button>
+                            <button id="restart-btn" class="btn-ghost"
+                                aria-label="Start over and calculate another Personal Year"
+                                onclick="handleRestartWithPrompt()">
+                                ↺ Calculate Another (Start Over)
+                            </button>
+                        </div>
 
-        </div><!-- /card-results -->
+                    </div><!-- /card-results -->
 
-        </main><!-- /app-main -->
+            </main><!-- /app-main -->
 
-    </div><!-- /home-panel -->
+        </div><!-- /home-panel -->
 
-    <!-- ── PROFILES TAB PANEL ─────────────────────────── -->
-    <div class="tab-panel" id="profiles-panel">
-        <div id="profiles-panel-content"></div>
-    </div>
-
-    <div class="tab-panel" id="ai-panel">
-        <div class="panel-topbar panel-topbar--split ai-panel-topbar">
-            <button class="panel-back-btn" type="button" onclick="goHomeTab()" aria-label="Back to Home">‹</button>
-            <div class="panel-topbar-copy">
-                <div class="panel-topbar-title">AI Advisor</div>
-                <div class="panel-topbar-sub">Ask about your path, your timing, or tag a saved profile with @ to bring them into the conversation.</div>
-            </div>
-            <button class="ai-context-switch-btn" id="ai-primary-context-btn" type="button" onclick="openAIProfilePicker('primary')" aria-label="Choose who the AI should focus on">
-                My Profile
-            </button>
+        <!-- ── PROFILES TAB PANEL ─────────────────────────── -->
+        <div class="tab-panel" id="profiles-panel">
+            <div id="profiles-panel-content"></div>
         </div>
 
-        <div class="ai-advisor-shell" id="ai-advisor-shell">
-            <div class="ai-advisor-context-card">
-                <div class="ai-advisor-context-copy">
-                    <div class="ai-advisor-context-eyebrow">Current Focus</div>
-                    <div class="ai-advisor-context-title" id="ai-current-context-name">My Profile</div>
-                    <div class="ai-advisor-context-sub" id="ai-current-context-sub">The advisor will answer from your own chart and current cycles.</div>
-                </div>
-                <div class="ai-advisor-context-actions">
-                    <button class="ai-pill-btn" type="button" onclick="openAIProfilePicker('primary')">Change focus</button>
-                    <button class="ai-pill-btn ai-pill-btn--secondary" type="button" onclick="openAIProfilePicker('mention')">@ Tag profile</button>
+        <!-- ── DAY CALENDAR TAB PANEL ──────────────────── -->
+        <div class="tab-panel" id="daycal-panel">
+            <div class="daycal-header">
+                <button class="panel-back-btn" type="button" onclick="goHomeTab()" aria-label="Back to Home">‹</button>
+                <div class="panel-topbar-copy">
+                    <div class="daycal-title">📅 Day Calendar</div>
+                    <div class="daycal-sub">Select a month to view your daily guidance chart</div>
                 </div>
             </div>
+            <div id="daycal-month-picker" class="daycal-month-picker"></div>
+            <div id="daycal-calendar-area" class="daycal-calendar-area"></div>
+        </div>
 
-            <div class="ai-advisor-quick-row">
-                <div class="ai-advisor-quick-label">Quick prompts</div>
-                <div class="ai-advisor-quick-list" id="ai-quick-prompts"></div>
-            </div>
-
-            <div class="ai-advisor-thread-wrap">
-                <div class="ai-thread" id="ai-thread" aria-live="polite"></div>
-            </div>
-
-            <div class="ai-advisor-composer-card">
-                <div class="ai-related-context-bar" id="ai-related-context-bar"></div>
-                <div class="ai-composer-toolbar">
-                    <button class="ai-toolbar-btn" type="button" onclick="openAIProfilePicker('mention')">@ Tag a saved profile</button>
-                    <button class="ai-toolbar-btn ai-toolbar-btn--secondary" type="button" onclick="clearAIThread()">New chat</button>
+        <!-- ── FORENSICS TAB PANEL ────────────────────────── -->
+        <div class="tab-panel" id="forensics-panel">
+            <div class="forensics-header">
+                <button class="panel-back-btn" type="button" onclick="goHomeTab()" aria-label="Back to Home">‹</button>
+                <div class="panel-topbar-copy">
+                    <div class="forensics-title">💀 Forensics</div>
+                    <div class="forensics-sub">Forensic numerology chart tools</div>
                 </div>
-                <div class="ai-composer-stack">
-                    <label class="ai-composer-label" for="ai-message-input">Message the advisor</label>
-                    <textarea id="ai-message-input" class="ai-message-input" rows="4" placeholder="Ask about your current month, your relationship patterns, or type @ to bring in one of your saved profiles."></textarea>
-                    <div class="ai-mention-menu hidden" id="ai-mention-menu"></div>
-                </div>
-                <div class="ai-composer-footer">
-                    <div class="ai-composer-hint" id="ai-composer-hint">The assistant uses saved profile snapshots so each reply stays personal without sending your whole chart every time.</div>
-                    <button class="ai-send-btn" id="ai-send-btn" type="button" onclick="sendAIMessage()">
-                        <span>Send</span>
-                        <span aria-hidden="true">✦</span>
+            </div>
+            <div class="forensics-warning">
+                <span class="forensics-warning-icon">⚠️</span>
+                <div class="forensics-warning-text">These tools are intended for advanced analysis only. Charts in this
+                    section explore numerological patterns related to significant life events.</div>
+            </div>
+            <div class="cs-chart-input-card" style="margin-top: 20px;">
+                <h2 id="cs-chart-headline" style="color:#fff; margin-bottom: 8px;">⟁ Forensic Calculator</h2>
+                <p class="cs-card-sub" style="margin-bottom:20px;">Enter the subject's birth details, then choose your
+                    chart
+                    mode.</p>
+
+                <!-- ── Mode Toggle ──────────────────────────── -->
+                <div id="cs-mode-toggle"
+                    style="display:flex; gap:0; border:1px solid rgba(255,255,255,0.15); border-radius:10px; overflow:hidden; margin-bottom:24px;">
+                    <button type="button" id="mode-btn-all" class="cs-mode-btn cs-mode-btn--active"
+                        style="flex:1; padding:12px 8px; background:rgba(252,231,80,0.12); border:none; color:#fce750; font-weight:600; font-size:13px; cursor:pointer; transition:all 0.2s; border-right:1px solid rgba(255,255,255,0.1);">
+                        ✦ All Patterns
+                        <div style="font-size:10px; opacity:0.7; font-weight:400; margin-top:2px;">Full populated chart
+                        </div>
+                    </button>
+                    <button type="button" id="mode-btn-forensic" class="cs-mode-btn"
+                        style="flex:1; padding:12px 8px; background:transparent; border:none; color:rgba(255,255,255,0.5); font-weight:600; font-size:13px; cursor:pointer; transition:all 0.2s;">
+                        💀 Forensic Focus
+                        <div style="font-size:10px; opacity:0.7; font-weight:400; margin-top:2px;">Zoom in on target
+                            date
+                        </div>
                     </button>
                 </div>
+
+                <form class="cs-chart-form" id="cs-chart-form" novalidate>
+                    <!-- Personal Info -->
+                    <div
+                        style="border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:16px; margin-bottom:16px;">
+                        <h3
+                            style="color:#fce750; font-size:14px; margin-bottom:12px; text-transform:uppercase; letter-spacing:1px;">
+                            Subject Details</h3>
+                        <div class="cs-form-group cs-form-group--name">
+                            <label for="cs-name">Full Name (as on birth certificate)</label>
+                            <input type="text" id="cs-name" name="name" placeholder="e.g. John Michael Smith"
+                                autocomplete="name" spellcheck="false" />
+                        </div>
+                        <div style="display:flex; gap:12px; margin-top:12px;">
+                            <div class="cs-form-group" style="flex:1;">
+                                <label for="cs-month">Birth Month</label>
+                                <input type="number" id="cs-month" name="month" placeholder="1–12" min="1" max="12" />
+                            </div>
+                            <div class="cs-form-group" style="flex:1;">
+                                <label for="cs-day">Birth Day</label>
+                                <input type="number" id="cs-day" name="day" placeholder="1–31" min="1" max="31" />
+                            </div>
+                            <div class="cs-form-group" style="flex:1;">
+                                <label for="cs-year">Birth Year</label>
+                                <input type="number" id="cs-year" name="year" placeholder="e.g. 1975" min="1850"
+                                    max="2026" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Target Event Details (hidden in All Patterns mode) -->
+                    <div id="cs-target-section" style="display:none; transition:all 0.3s;">
+                        <h3
+                            style="color:#ef4444; font-size:14px; margin-bottom:12px; text-transform:uppercase; letter-spacing:1px;">
+                            Target Event</h3>
+                        <div style="display:flex; gap:12px;">
+                            <div class="cs-form-group" style="flex:1;">
+                                <label for="f-month" style="color:rgba(239, 68, 68, 0.8)">Target Month</label>
+                                <input type="number" id="f-month" placeholder="1-12" min="1" max="12" />
+                            </div>
+                            <div class="cs-form-group" style="flex:1;">
+                                <label for="f-day" style="color:rgba(239, 68, 68, 0.8)">Target Day</label>
+                                <input type="number" id="f-day" placeholder="1-31" min="1" max="31" />
+                            </div>
+                            <div class="cs-form-group" style="flex:1;">
+                                <label for="f-year" style="color:rgba(239, 68, 68, 0.8)">Target Year</label>
+                                <input type="number" id="f-year" placeholder="e.g. 2015" />
+                            </div>
+                        </div>
+                        <div class="cs-form-group" style="margin-top:12px;">
+                            <label for="f-time" style="color:rgba(239, 68, 68, 0.8)">Time of Event (Optional)</label>
+                            <input type="time" id="f-time" style="width:100%" />
+                        </div>
+                    </div>
+
+                    <button type="submit" class="cs-chart-submit" id="cs-chart-btn"
+                        style="background:rgba(252,231,80,0.15); border-color:#fce750; color:#fce750; font-weight:700; margin-top:24px;">
+                        ✦ Generate Chart
+                    </button>
+                </form>
+                <p class="cs-form-error" id="cs-form-error" aria-live="polite"></p>
             </div>
-        </div>
-    </div>
 
-    <!-- ── FORENSICS TAB PANEL ────────────────────────── -->
-    <div class="tab-panel" id="forensics-panel">
-        <div class="forensics-header">
-            <button class="panel-back-btn" type="button" onclick="goHomeTab()" aria-label="Back to Home">‹</button>
-            <div class="panel-topbar-copy">
-                <div class="forensics-title">💀 Forensics</div>
-                <div class="forensics-sub">Forensic numerology chart tools</div>
-            </div>
-        </div>
-        <div class="forensics-warning">
-            <span class="forensics-warning-icon">⚠️</span>
-            <div class="forensics-warning-text">These tools are intended for advanced analysis only. Charts in this
-                section explore numerological patterns related to significant life events.</div>
-        </div>
-        <div class="cs-chart-input-card" style="margin-top: 20px;">
-            <h2 id="cs-chart-headline" style="color:#fff; margin-bottom: 8px;">⟁ Forensic Calculator</h2>
-            <p class="cs-card-sub" style="margin-bottom:20px;">Enter the subject's birth details, then choose your chart
-                mode.</p>
+            <!-- Chart output renders here -->
+            <div id="cr-chart-result"></div>
 
-            <!-- ── Mode Toggle ──────────────────────────── -->
-            <div id="cs-mode-toggle"
-                style="display:flex; gap:0; border:1px solid rgba(255,255,255,0.15); border-radius:10px; overflow:hidden; margin-bottom:24px;">
-                <button type="button" id="mode-btn-all" class="cs-mode-btn cs-mode-btn--active"
-                    style="flex:1; padding:12px 8px; background:rgba(252,231,80,0.12); border:none; color:#fce750; font-weight:600; font-size:13px; cursor:pointer; transition:all 0.2s; border-right:1px solid rgba(255,255,255,0.1);">
-                    ✦ All Patterns
-                    <div style="font-size:10px; opacity:0.7; font-weight:400; margin-top:2px;">Full populated chart
-                    </div>
+        </div>
+
+        <!-- ── BOTTOM NAVIGATION ──────────────────────────── -->
+        <nav id="bottom-nav" aria-label="Main navigation">
+            <!-- Left tabs -->
+            <div class="nav-left-group">
+                <button class="nav-tab-btn active" id="nav-home" onclick="goHomeTab()">
+                    <span class="tab-icon">🏠</span>
+                    <span class="tab-label">Home</span>
                 </button>
-                <button type="button" id="mode-btn-forensic" class="cs-mode-btn"
-                    style="flex:1; padding:12px 8px; background:transparent; border:none; color:rgba(255,255,255,0.5); font-weight:600; font-size:13px; cursor:pointer; transition:all 0.2s;">
-                    💀 Forensic Focus
-                    <div style="font-size:10px; opacity:0.7; font-weight:400; margin-top:2px;">Zoom in on target date
-                    </div>
+                <button class="nav-tab-btn" id="nav-profiles" onclick="switchTab('profiles')">
+                    <span class="tab-icon">👥</span>
+                    <span class="tab-label">Profiles</span>
                 </button>
             </div>
-
-            <form class="cs-chart-form" id="cs-chart-form" novalidate>
-                <!-- Personal Info -->
-                <div style="border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:16px; margin-bottom:16px;">
-                    <h3
-                        style="color:#fce750; font-size:14px; margin-bottom:12px; text-transform:uppercase; letter-spacing:1px;">
-                        Subject Details</h3>
-                    <div class="cs-form-group cs-form-group--name">
-                        <label for="cs-name">Full Name (as on birth certificate)</label>
-                        <input type="text" id="cs-name" name="name" placeholder="e.g. John Michael Smith"
-                            autocomplete="name" spellcheck="false" />
-                    </div>
-                    <div style="display:flex; gap:12px; margin-top:12px;">
-                        <div class="cs-form-group" style="flex:1;">
-                            <label for="cs-month">Birth Month</label>
-                            <input type="number" id="cs-month" name="month" placeholder="1–12" min="1" max="12" />
-                        </div>
-                        <div class="cs-form-group" style="flex:1;">
-                            <label for="cs-day">Birth Day</label>
-                            <input type="number" id="cs-day" name="day" placeholder="1–31" min="1" max="31" />
-                        </div>
-                        <div class="cs-form-group" style="flex:1;">
-                            <label for="cs-year">Birth Year</label>
-                            <input type="number" id="cs-year" name="year" placeholder="e.g. 1975" min="1850"
-                                max="2026" />
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Target Event Details (hidden in All Patterns mode) -->
-                <div id="cs-target-section" style="display:none; transition:all 0.3s;">
-                    <h3
-                        style="color:#ef4444; font-size:14px; margin-bottom:12px; text-transform:uppercase; letter-spacing:1px;">
-                        Target Event</h3>
-                    <div style="display:flex; gap:12px;">
-                        <div class="cs-form-group" style="flex:1;">
-                            <label for="f-month" style="color:rgba(239, 68, 68, 0.8)">Target Month</label>
-                            <input type="number" id="f-month" placeholder="1-12" min="1" max="12" />
-                        </div>
-                        <div class="cs-form-group" style="flex:1;">
-                            <label for="f-day" style="color:rgba(239, 68, 68, 0.8)">Target Day</label>
-                            <input type="number" id="f-day" placeholder="1-31" min="1" max="31" />
-                        </div>
-                        <div class="cs-form-group" style="flex:1;">
-                            <label for="f-year" style="color:rgba(239, 68, 68, 0.8)">Target Year</label>
-                            <input type="number" id="f-year" placeholder="e.g. 2015" />
-                        </div>
-                    </div>
-                    <div class="cs-form-group" style="margin-top:12px;">
-                        <label for="f-time" style="color:rgba(239, 68, 68, 0.8)">Time of Event (Optional)</label>
-                        <input type="time" id="f-time" style="width:100%" />
-                    </div>
-                </div>
-
-                <button type="submit" class="cs-chart-submit" id="cs-chart-btn"
-                    style="background:rgba(252,231,80,0.15); border-color:#fce750; color:#fce750; font-weight:700; margin-top:24px;">
-                    ✦ Generate Chart
+            <!-- Center + button -->
+            <button id="add-person-nav-btn" onclick="startFreshChart()" aria-label="Start a new chart">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19" />
+                    <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+            </button>
+            <!-- Right tabs -->
+            <div class="nav-right-group">
+                <button class="nav-tab-btn" id="nav-forensics" onclick="switchTab('forensics')">
+                    <span class="tab-icon">💀</span>
+                    <span class="tab-label">Forensics</span>
                 </button>
-            </form>
-            <p class="cs-form-error" id="cs-form-error" aria-live="polite"></p>
-        </div>
-
-        <!-- Chart output renders here -->
-        <div id="cr-chart-result"></div>
-
-    </div>
-
-    <!-- ── BOTTOM NAVIGATION ──────────────────────────── -->
-    <nav id="bottom-nav" aria-label="Main navigation">
-        <!-- Left tabs -->
-        <div class="nav-left-group">
-            <button class="nav-tab-btn active" id="nav-home" onclick="goHomeTab()">
-                <span class="tab-icon">🏠</span>
-                <span class="tab-label">Home</span>
-            </button>
-            <button class="nav-tab-btn" id="nav-profiles" onclick="switchTab('profiles')">
-                <span class="tab-icon">👥</span>
-                <span class="tab-label">Profiles</span>
-            </button>
-        </div>
-        <!-- Center + button -->
-        <button id="add-person-nav-btn" onclick="openAddPersonModal()" aria-label="Add person">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
-                stroke-linejoin="round">
-                <line x1="12" y1="5" x2="12" y2="19" />
-                <line x1="5" y1="12" x2="19" y2="12" />
-            </svg>
-        </button>
-        <!-- Right tabs -->
-        <div class="nav-right-group">
-            <button class="nav-tab-btn" id="nav-forensics" onclick="switchTab('forensics')">
-                <span class="tab-icon">💀</span>
-                <span class="tab-label">Forensics</span>
-            </button>
-            <button class="nav-tab-btn" id="nav-ai" onclick="switchTab('ai')">
-                <span class="tab-icon">✦</span>
-                <span class="tab-label">Advisor</span>
-            </button>
-            <button class="nav-tab-btn" id="nav-more" onclick="openAccountSheet()">
-                <span class="tab-icon">⚙️</span>
-                <span class="tab-label">Account</span>
-            </button>
-        </div>
-    </nav>
+                <button class="nav-tab-btn" id="nav-daycal" onclick="switchTab('daycal')">
+                    <span class="tab-icon">📅</span>
+                    <span class="tab-label">Day Calendar</span>
+                </button>
+                <button class="nav-tab-btn" id="nav-more" onclick="openAccountSheet()">
+                    <span class="tab-icon">⚙️</span>
+                    <span class="tab-label">Account</span>
+                </button>
+            </div>
+        </nav>
 
     </div><!-- /app-shell -->
 
@@ -816,7 +778,7 @@
     <div id="toast-container"></div>
 
     <!-- ── AUTH MODAL ─────────────────────────────────────── -->
-    <div class="auth-overlay" id="auth-overlay" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+    <div class="auth-overlay" id="auth-overlay" role="dialog" aria-modal="true" aria-labelledby="auth-title" style="display:none">
         <div class="auth-modal">
             <button class="auth-modal__close" onclick="closeAuthModal()" aria-label="Close">
                 <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
@@ -850,6 +812,16 @@
             </form>
             <!-- Register Form -->
             <form id="auth-register-form" style="display:none" onsubmit="handleRegister(event)">
+                <div class="auth-form-group">
+                    <label class="auth-label" for="register-first-name">First Name</label>
+                    <input class="auth-input" id="register-first-name" type="text" placeholder="Your first name"
+                        maxlength="40" autocomplete="given-name" />
+                </div>
+                <div class="auth-form-group">
+                    <label class="auth-label" for="register-last-name">Last Name</label>
+                    <input class="auth-input" id="register-last-name" type="text" placeholder="Your last name"
+                        maxlength="40" autocomplete="family-name" />
+                </div>
                 <div class="auth-form-group">
                     <label class="auth-label" for="register-email">Email Address</label>
                     <input class="auth-input" id="register-email" type="email" placeholder="you@example.com"
@@ -974,8 +946,14 @@
                 </div>
             </div>
             <div class="account-sheet-actions">
+                <button type="button" class="account-sheet-action-btn" onclick="startOwnProfileSetup()">
+                    Edit My Name &amp; Birthday
+                </button>
                 <button type="button" class="account-sheet-action-btn" onclick="startTemporaryLookup()">
-                    Search Someone Else
+                    Look Up Someone Else
+                </button>
+                <button type="button" class="account-sheet-action-btn" onclick="signOutAndShowSplash('register')">
+                    Create New Account
                 </button>
                 <button type="button" class="account-sheet-action-btn logout-btn" onclick="signOutAndShowSplash()">
                     ↩ Sign Out
@@ -990,11 +968,14 @@
             <div class="ai-profile-picker-header">
                 <div>
                     <div class="ai-profile-picker-title" id="ai-profile-picker-title">Choose a profile</div>
-                    <div class="ai-profile-picker-sub" id="ai-profile-picker-sub">Use a saved profile as the main focus or tag it into the current question.</div>
+                    <div class="ai-profile-picker-sub" id="ai-profile-picker-sub">Use a saved profile as the main focus
+                        or tag it into the current question.</div>
                 </div>
-                <button class="ai-profile-picker-close" type="button" onclick="closeAIProfilePicker()" aria-label="Close AI profile picker">✕</button>
+                <button class="ai-profile-picker-close" type="button" onclick="closeAIProfilePicker()"
+                    aria-label="Close AI profile picker">✕</button>
             </div>
-            <input id="ai-profile-picker-search" class="ai-profile-picker-search" type="text" placeholder="Search your saved profiles" autocomplete="off" />
+            <input id="ai-profile-picker-search" class="ai-profile-picker-search" type="text"
+                placeholder="Search your saved profiles" autocomplete="off" />
             <div class="ai-profile-picker-list" id="ai-profile-picker-list"></div>
         </div>
     </div>
@@ -1078,10 +1059,74 @@
         <div class="section-content-area" id="pd-section-content"></div>
     </div>
 
+    <!-- ── FLOATING AI ADVISOR PANEL ───────────────────── -->
+    <button id="advisor-floating-btn" class="advisor-floating-btn" onclick="toggleAdvisorPanel()" aria-label="Open AI Advisor">
+        <span class="advisor-floating-icon">✦</span>
+        <span class="advisor-floating-label">Advisor</span>
+    </button>
+
+    <div id="advisor-float-overlay" class="advisor-float-overlay" onclick="closeAdvisorPanel()"></div>
+    <div id="advisor-float-panel" class="advisor-float-panel">
+        <div class="advisor-float-header">
+            <div class="advisor-float-header-info">
+                <span class="advisor-float-icon">✦</span>
+                <div>
+                    <div class="advisor-float-title">AI Advisor</div>
+                    <div class="advisor-float-sub">Ask about your path or timing</div>
+                </div>
+            </div>
+            <button class="advisor-float-close" onclick="closeAdvisorPanel()" aria-label="Close Advisor">✕</button>
+        </div>
+        <div class="advisor-float-body">
+            <div class="ai-advisor-context-card">
+                <div class="ai-advisor-context-copy">
+                    <div class="ai-advisor-context-eyebrow">Current Focus</div>
+                    <div class="ai-advisor-context-title" id="ai-current-context-name">My Profile</div>
+                    <div class="ai-advisor-context-sub" id="ai-current-context-sub">The advisor will answer from your own chart and current cycles.</div>
+                </div>
+                <div class="ai-advisor-context-actions">
+                    <button class="ai-pill-btn" type="button" onclick="openAIProfilePicker('primary')">Change focus</button>
+                    <button class="ai-pill-btn ai-pill-btn--secondary" type="button" onclick="openAIProfilePicker('mention')">@ Tag profile</button>
+                </div>
+            </div>
+
+            <div class="ai-advisor-quick-row">
+                <div class="ai-advisor-quick-label">Quick prompts</div>
+                <div class="ai-advisor-quick-list" id="ai-quick-prompts"></div>
+            </div>
+
+            <div class="ai-advisor-thread-wrap">
+                <div class="ai-thread" id="ai-thread" aria-live="polite"></div>
+            </div>
+
+            <div class="ai-advisor-composer-card">
+                <div class="ai-related-context-bar" id="ai-related-context-bar"></div>
+                <div class="ai-composer-toolbar">
+                    <button class="ai-toolbar-btn" type="button" onclick="openAIProfilePicker('mention')">@ Tag a saved profile</button>
+                    <button class="ai-toolbar-btn ai-toolbar-btn--secondary" type="button" onclick="clearAIThread()">New chat</button>
+                </div>
+                <div class="ai-composer-stack">
+                    <label class="ai-composer-label" for="ai-message-input">Message the advisor</label>
+                    <textarea id="ai-message-input" class="ai-message-input" rows="3"
+                        placeholder="Ask about your current month, your relationship patterns, or type @ to bring in one of your saved profiles."></textarea>
+                    <div class="ai-mention-menu hidden" id="ai-mention-menu"></div>
+                </div>
+                <div class="ai-composer-footer">
+                    <div class="ai-composer-hint" id="ai-composer-hint">Saved profile snapshots keep replies personal.</div>
+                    <button class="ai-send-btn" id="ai-send-btn" type="button" onclick="sendAIMessage()">
+                        <span>Send</span>
+                        <span aria-hidden="true">✦</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="auth-system.js"></script>
     <script src="ai-assistant.js"></script>
     <script src="app-shell.js"></script>
     <script src="ai-advisor-ui.js"></script>
+    <script src="day-calendar.js"></script>
 
 </body>
 
