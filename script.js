@@ -20,8 +20,8 @@ const LOADING_LINES = [
   "Reading the vibrational field…",
   "Mapping your birth frequency…",
   "Calculating your personal numerology…",
-  "Cross-referencing the cosmic calendar…",
-  "Decoding your energetic blueprint…",
+  "Cross-referencing your personal calendar…",
+  "Decoding your blueprint…",
   "Aligning the year's vibrational currents…",
   "Synthesising your cycle pattern…",
   "Unveiling your Personal Year number…",
@@ -867,8 +867,8 @@ function typewriterWrite(fullText, containerEl, cursorEl, onComplete) {
   let rafId = null;
   let cancelled = false;
 
-  // Speed: ms per character (3ms = fast premium feel)
-  const BASE_SPEED = 3;
+  // Speed: ms per character (5ms = fast premium feel)
+  const BASE_SPEED = 5;
   const PAUSE_PUNCT = { '.': 30, '!': 30, '?': 30, ',': 10, ';': 12, ':': 12 };
 
   function getDelay(ch) {
@@ -1101,7 +1101,7 @@ const App = {
       showCard(DOM.cardResults);
       animateResultThread();
 
-      const description = PY_DESCRIPTIONS[py] || 'Your Personal Year holds unique energy. Consult a numerologist for a full reading.';
+      const description = PY_DESCRIPTIONS[py] || 'Your Personal Year holds unique energy. Consult us for a full reading.';
 
       // Typewriter
       if (this.cancelTypewriter) this.cancelTypewriter();
