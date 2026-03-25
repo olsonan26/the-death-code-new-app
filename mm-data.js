@@ -1,1 +1,0 @@
-const MM_DESCRIPTIONS = {};
