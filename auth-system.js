@@ -1,18 +1,93 @@
-/* ═══════════════════════════════════════════════════════════
-   AUTH SYSTEM — vibrationalidentity.com
-   ═══════════════════════════════════════════════════════════ */
+'use strict';
 
-const SUPABASE_URL  = 'https://dkcpvzwkdvicebbskeuy.supabase.co';
-const SUPABASE_ANON = 'sb_publishable_ttoONHM77iBQh34xPNciqQ_bZi8LwHn';
+/* ─────────────────────────────────────────────────────────────
+   LOCAL AUTH + STORAGE LAYER
+   Personal Year app now runs without a backend service.
+   ───────────────────────────────────────────────────────────── */
 
-// ── Init Supabase via CDN global ──────────────────────────
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+const AUTH_DISABLED = false;
 
-// ── App State ─────────────────────────────────────────────
-let currentUser   = null;
-let userSettings  = null;
+const LOCAL_KEYS = {
+  users: 'vi-local-users',
+  session: 'vi-local-auth-session',
+  userSettingsPrefix: 'vi-user-settings:',
+  savedProfilesPrefix: 'vi-saved-profiles:'
+};
+
+const authListeners = new Set();
+
+let currentUser = null;
+let userSettings = null;
 let savedProfiles = [];
-const AUTH_DISABLED = true;
+
+function loadJson(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function saveJson(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {}
+}
+
+function normalizeEmail(email) {
+  return String(email || '').trim().toLowerCase();
+}
+
+function createId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `user_${Date.now()}_${Math.random().toString(16).slice(2)}`;
+}
+
+function getUsersStore() {
+  const users = loadJson(LOCAL_KEYS.users, []);
+  return Array.isArray(users) ? users : [];
+}
+
+function saveUsersStore(users) {
+  saveJson(LOCAL_KEYS.users, Array.isArray(users) ? users : []);
+}
+
+function getStoredSession() {
+  const session = loadJson(LOCAL_KEYS.session, null);
+  if (!session?.user?.id) return null;
+  return session;
+}
+
+function persistSession(user) {
+  if (!user) {
+    try { localStorage.removeItem(LOCAL_KEYS.session); } catch {}
+    return null;
+  }
+  const session = { user };
+  saveJson(LOCAL_KEYS.session, session);
+  return session;
+}
+
+function emitAuthStateChange(event, session) {
+  for (const listener of authListeners) {
+    try {
+      listener(event, session);
+    } catch (error) {
+      console.warn('[auth-state] listener failed:', error);
+    }
+  }
+}
+
+function buildSession(user) {
+  return user ? { user, access_token: `local-${user.id}` } : null;
+}
+
+function getCurrentSession() {
+  return buildSession(currentUser || getStoredSession()?.user || null);
+}
 
 function getUserMetadataValue(key) {
   return String(currentUser?.user_metadata?.[key] || '').trim();
@@ -29,17 +104,6 @@ function getCurrentUserPreferredName() {
 
 window.getCurrentUserPreferredName = getCurrentUserPreferredName;
 
-if (AUTH_DISABLED) {
-  userSettings = {
-    is_unlocked: true,
-    own_first_name: '',
-    own_last_name: '',
-    own_email: ''
-  };
-  savedProfiles = [];
-}
-
-// ── Helpers ───────────────────────────────────────────────
 function isUnlocked() {
   return true;
 }
@@ -48,7 +112,7 @@ function withTimeout(promise, ms, label = 'Request') {
   let timer = null;
   const timeout = new Promise((_, reject) => {
     timer = setTimeout(() => {
-      reject(new Error(`${label} timed out. Check your Supabase connection and table setup.`));
+      reject(new Error(`${label} timed out.`));
     }, ms);
   });
   return Promise.race([promise, timeout]).finally(() => {
@@ -66,134 +130,384 @@ function showToast(msg, type = 'success') {
   setTimeout(() => t.remove(), 3300);
 }
 
-// ── Database helpers ──────────────────────────────────────
-async function loadUserSettings() {
-  if (AUTH_DISABLED) {
-    userSettings = userSettings || {
-      is_unlocked: true,
-      own_first_name: '',
-      own_last_name: '',
-      own_email: ''
-    };
-    return;
-  }
-  if (!currentUser) { userSettings = null; return; }
-  const metadataFirst = getUserMetadataValue('first_name');
-  const metadataLast = getUserMetadataValue('last_name');
-  const { data, error } = await sb
-    .from('user_settings').select('*').eq('id', currentUser.id).single();
-  if (error) {
-    // Row might not exist yet — create it
-    const { data: created } = await sb
-      .from('user_settings')
-      .insert({
-        id: currentUser.id,
-        email: currentUser.email,
-        is_unlocked: true,
-        own_first_name: metadataFirst || null,
-        own_last_name: metadataLast || null,
-        own_email: currentUser.email || null
-      })
-      .select().single();
-    userSettings = created || {
-      is_unlocked: true,
-      own_first_name: metadataFirst || '',
-      own_last_name: metadataLast || '',
-      own_email: currentUser.email || ''
-    };
-  } else {
-    userSettings = { ...data, is_unlocked: true };
-    if (!userSettings.own_first_name && metadataFirst) userSettings.own_first_name = metadataFirst;
-    if (!userSettings.own_last_name && metadataLast) userSettings.own_last_name = metadataLast;
-    if (!userSettings.own_email && currentUser.email) userSettings.own_email = currentUser.email;
+function getUserSettingsKey() {
+  return currentUser ? `${LOCAL_KEYS.userSettingsPrefix}${currentUser.id}` : null;
+}
+
+function getSavedProfilesStorageKey() {
+  return currentUser ? `${LOCAL_KEYS.savedProfilesPrefix}${currentUser.id}` : null;
+}
+
+function getOwnProfileStorageKey() {
+  return currentUser ? `vi-own-profile:${currentUser.id}` : null;
+}
+
+function persistOwnProfileSnapshot(profile) {
+  const key = getOwnProfileStorageKey();
+  if (!key) return;
+  try {
+    localStorage.setItem(key, JSON.stringify(profile));
+  } catch {}
+}
+
+function getOwnProfileSnapshot() {
+  const key = getOwnProfileStorageKey();
+  if (!key) return null;
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
   }
 }
 
-async function loadSavedProfiles() {
-  if (AUTH_DISABLED) {
+function persistSavedProfilesSnapshot() {
+  const key = getSavedProfilesStorageKey();
+  if (!key) return;
+  try {
+    localStorage.setItem(key, JSON.stringify(savedProfiles || []));
+  } catch {}
+}
+
+function getSavedProfilesSnapshot() {
+  const key = getSavedProfilesStorageKey();
+  if (!key) return [];
+  try {
+    const raw = localStorage.getItem(key);
+    const data = raw ? JSON.parse(raw) : [];
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+
+function readSavedProfiles() {
+  const key = getSavedProfilesStorageKey();
+  if (!key) return [];
+  const data = getSavedProfilesSnapshot();
+  return Array.isArray(data) ? data : [];
+}
+
+function writeSavedProfiles(nextProfiles) {
+  savedProfiles = Array.isArray(nextProfiles) ? nextProfiles : [];
+  persistSavedProfilesSnapshot();
+  if (typeof renderSavedProfiles === 'function') renderSavedProfiles();
+}
+
+function readUserSettings() {
+  const key = getUserSettingsKey();
+  if (!key) return null;
+  const data = loadJson(key, null);
+  return data && typeof data === 'object' ? data : null;
+}
+
+function writeUserSettings(nextSettings) {
+  const key = getUserSettingsKey();
+  if (!key) return;
+  saveJson(key, nextSettings);
+}
+
+function loadUserSettings() {
+  if (!currentUser) {
+    userSettings = null;
+    return;
+  }
+
+  const metadataFirst = getUserMetadataValue('first_name');
+  const metadataLast = getUserMetadataValue('last_name');
+  const existing = readUserSettings();
+
+  if (existing) {
+    userSettings = {
+      ...existing,
+      is_unlocked: true,
+      own_first_name: existing.own_first_name || metadataFirst || '',
+      own_last_name: existing.own_last_name || metadataLast || '',
+      own_email: existing.own_email || currentUser.email || ''
+    };
+  } else {
+    userSettings = {
+      id: currentUser.id,
+      email: currentUser.email || '',
+      is_unlocked: true,
+      own_first_name: metadataFirst || '',
+      own_middle_name: '',
+      own_last_name: metadataLast || '',
+      own_dob: '',
+      own_email: currentUser.email || ''
+    };
+    writeUserSettings(userSettings);
+  }
+}
+
+function loadSavedProfiles() {
+  if (!currentUser) {
     savedProfiles = [];
     renderSavedProfiles();
     return;
   }
-  if (!currentUser) { savedProfiles = []; renderSavedProfiles(); return; }
-  const { data, error } = await withTimeout(
-    sb
-      .from('saved_profiles').select('*')
-      .eq('user_id', currentUser.id)
-      .order('created_at', { ascending: false }),
-    12000,
-    'Loading saved profiles'
-  );
-  if (error) {
-    console.error('[loadSavedProfiles] Failed:', error);
-    showToast(`Could not load saved profiles: ${error.message}`, 'error');
-  }
-  const localProfiles = typeof getSavedProfilesSnapshot === 'function' ? getSavedProfilesSnapshot() : [];
-  savedProfiles = (data && data.length > 0) ? data : localProfiles;
-  if (savedProfiles.length > 0 && typeof persistSavedProfilesSnapshot === 'function') {
-    persistSavedProfilesSnapshot();
-  }
+  savedProfiles = readSavedProfiles();
   renderSavedProfiles();
 }
 
-// ── Auth state listener ───────────────────────────────────
-sb.auth.onAuthStateChange(async (event, session) => {
-  if (AUTH_DISABLED) {
-    currentUser = null;
-    userSettings = userSettings || { is_unlocked: true, own_first_name: '', own_last_name: '', own_email: '' };
-    savedProfiles = [];
-    updateHeaderAuthUI();
-    return;
-  }
-  currentUser = session?.user ?? null;
+function setCurrentUser(user) {
+  currentUser = user || null;
   if (currentUser) {
-    await loadUserSettings();
-    await loadSavedProfiles();
+    persistSession(currentUser);
+    loadUserSettings();
+    loadSavedProfiles();
   } else {
+    persistSession(null);
     userSettings = null;
     savedProfiles = [];
     renderSavedProfiles();
   }
   updateHeaderAuthUI();
   updatePaywall();
-});
+  emitAuthStateChange(currentUser ? 'SIGNED_IN' : 'SIGNED_OUT', buildSession(currentUser));
+}
 
-// ── Sign up / Sign in / Sign out ─────────────────────────
+function findUserByEmail(email) {
+  const normalized = normalizeEmail(email);
+  return getUsersStore().find((user) => normalizeEmail(user.email) === normalized) || null;
+}
+
+function upsertUserRecord(record) {
+  const users = getUsersStore();
+  const idx = users.findIndex((user) => user.id === record.id);
+  if (idx >= 0) users[idx] = record;
+  else users.unshift(record);
+  saveUsersStore(users);
+}
+
+function createTableResponse(data = null, error = null) {
+  return { data, error };
+}
+
+function applyFilters(records, filters) {
+  return filters.reduce((acc, { field, value }) => acc.filter((row) => row?.[field] === value), records);
+}
+
+function cloneRecord(record) {
+  return JSON.parse(JSON.stringify(record));
+}
+
+function getTableStore(table) {
+  if (table === 'user_settings') {
+    return loadJson(`${table}`, []);
+  }
+  if (table === 'saved_profiles') {
+    return loadJson(`${table}`, []);
+  }
+  return loadJson(`vi-table:${table}`, []);
+}
+
+function saveTableStore(table, records) {
+  const key = table === 'user_settings' || table === 'saved_profiles' ? table : `vi-table:${table}`;
+  saveJson(key, records);
+}
+
+function createLocalQuery(table) {
+  const state = {
+    table,
+    mode: 'select',
+    filters: [],
+    orderBy: null,
+    wantSingle: false,
+    payload: null,
+    conflict: null
+  };
+
+  const query = {
+    select() {
+      state.mode = 'select';
+      return query;
+    },
+    insert(payload) {
+      state.mode = 'insert';
+      state.payload = payload;
+      return query;
+    },
+    upsert(payload, options = {}) {
+      state.mode = 'upsert';
+      state.payload = payload;
+      state.conflict = options?.onConflict || null;
+      return query;
+    },
+    delete() {
+      state.mode = 'delete';
+      return query;
+    },
+    eq(field, value) {
+      state.filters.push({ field, value });
+      return query;
+    },
+    order(field, options = {}) {
+      state.orderBy = { field, ascending: options?.ascending !== false };
+      return query;
+    },
+    single() {
+      state.wantSingle = true;
+      return query;
+    },
+    then(resolve, reject) {
+      executeLocalQuery(state).then(resolve, reject);
+    }
+  };
+
+  return query;
+}
+
+async function executeLocalQuery(state) {
+  try {
+    const records = getTableStore(state.table).map(cloneRecord);
+    let working = applyFilters(records, state.filters);
+
+    if (state.mode === 'select') {
+      if (state.orderBy) {
+        const { field, ascending } = state.orderBy;
+        working.sort((a, b) => {
+          const av = a?.[field];
+          const bv = b?.[field];
+          if (av === bv) return 0;
+          if (av == null) return ascending ? 1 : -1;
+          if (bv == null) return ascending ? -1 : 1;
+          return String(av).localeCompare(String(bv)) * (ascending ? 1 : -1);
+        });
+      }
+      const data = state.wantSingle ? (working[0] || null) : working;
+      return createTableResponse(data, state.wantSingle && !data ? new Error('No rows found') : null);
+    }
+
+    if (state.mode === 'insert') {
+      const incoming = Array.isArray(state.payload) ? state.payload : [state.payload];
+      const nextRecords = records.slice();
+      const inserted = incoming.map((row) => {
+        const next = { ...row };
+        if (!next.id) next.id = createId();
+        if (!next.created_at) next.created_at = new Date().toISOString();
+        nextRecords.unshift(next);
+        return cloneRecord(next);
+      });
+      saveTableStore(state.table, nextRecords);
+      return createTableResponse(state.wantSingle ? inserted[0] : inserted, null);
+    }
+
+    if (state.mode === 'upsert') {
+      const incoming = Array.isArray(state.payload) ? state.payload : [state.payload];
+      const nextRecords = records.slice();
+      const conflictField = state.conflict || 'id';
+      const upserted = incoming.map((row) => {
+        const next = { ...row };
+        if (!next.id) next.id = createId();
+        const idx = nextRecords.findIndex((item) => item?.[conflictField] === next?.[conflictField]);
+        if (idx >= 0) nextRecords[idx] = { ...nextRecords[idx], ...next };
+        else nextRecords.unshift(next);
+        return cloneRecord(next);
+      });
+      saveTableStore(state.table, nextRecords);
+      return createTableResponse(state.wantSingle ? upserted[0] : upserted, null);
+    }
+
+    if (state.mode === 'delete') {
+      const remaining = records.filter((row) => !applyFilters([row], state.filters).length);
+      saveTableStore(state.table, remaining);
+      return createTableResponse([], null);
+    }
+
+    return createTableResponse(null, null);
+  } catch (error) {
+    return createTableResponse(null, error);
+  }
+}
+
+function createLocalAppClient() {
+  const auth = {
+    async getSession() {
+      const session = getCurrentSession();
+      return { data: { session }, error: null };
+    },
+    onAuthStateChange(callback) {
+      if (typeof callback === 'function') {
+        authListeners.add(callback);
+        queueMicrotask(() => callback('INITIAL_SESSION', getCurrentSession()));
+      }
+      return {
+        data: {
+          subscription: {
+            unsubscribe() {
+              if (typeof callback === 'function') authListeners.delete(callback);
+            }
+          }
+        }
+      };
+    },
+    async signUp({ email, password, options = {} }) {
+      const normalized = normalizeEmail(email);
+      if (!normalized || !password) throw new Error('Please enter an email and password.');
+      if (findUserByEmail(normalized)) throw new Error('An account already exists for that email.');
+
+      const user = {
+        id: createId(),
+        email: normalized,
+        password: String(password),
+        user_metadata: {
+          first_name: String(options?.data?.first_name || '').trim(),
+          last_name: String(options?.data?.last_name || '').trim()
+        }
+      };
+      const users = getUsersStore();
+      users.unshift(user);
+      saveUsersStore(users);
+      setCurrentUser(user);
+      return { data: { user, session: buildSession(user) }, error: null };
+    },
+    async signInWithPassword({ email, password }) {
+      const user = findUserByEmail(email);
+      if (!user || String(user.password || '') !== String(password || '')) {
+        throw new Error('Invalid email or password.');
+      }
+      setCurrentUser(user);
+      return { data: { user, session: buildSession(user) }, error: null };
+    },
+    async signOut() {
+      setCurrentUser(null);
+      return { data: null, error: null };
+    }
+  };
+
+  return {
+    auth,
+    from(table) {
+      return createLocalQuery(table);
+    }
+  };
+}
+
+const sb = window.sb = createLocalAppClient();
+
 async function signUp(email, password, profile = {}) {
-  if (AUTH_DISABLED) return { user: null, session: null };
   const firstName = String(profile.firstName || '').trim();
   const lastName = String(profile.lastName || '').trim();
   const { data, error } = await sb.auth.signUp({
     email,
     password,
-    options: {
-      data: {
-        first_name: firstName,
-        last_name: lastName
-      }
-    }
+    options: { data: { first_name: firstName, last_name: lastName } }
   });
   if (error) throw error;
   return data;
 }
+
 async function signIn(email, password) {
-  if (AUTH_DISABLED) return { user: null, session: null };
   const { data, error } = await sb.auth.signInWithPassword({ email, password });
   if (error) throw error;
   return data;
 }
+
 async function signOut() {
-  if (AUTH_DISABLED) {
-    currentUser = null; userSettings = userSettings || { is_unlocked: true }; savedProfiles = [];
-    updateHeaderAuthUI(); renderSavedProfiles();
-    return;
-  }
   const { error } = await sb.auth.signOut();
   if (error) throw error;
-  currentUser = null; userSettings = null; savedProfiles = [];
-  renderSavedProfiles();
   updateHeaderAuthUI();
-  updatePaywall();
   closeSidebar();
   showToast('Logged out ✦');
 }
@@ -201,16 +515,11 @@ async function signOut() {
 window.signOut = signOut;
 
 async function deleteProfile(id) {
-  if (AUTH_DISABLED) return;
   if (!currentUser) return;
-  await sb.from('saved_profiles').delete().eq('id', id).eq('user_id', currentUser.id);
-  savedProfiles = savedProfiles.filter(p => p.id !== id);
-  if (typeof persistSavedProfilesSnapshot === 'function') {
-    persistSavedProfilesSnapshot();
-  }
-  if (typeof renderProfilesPanel === 'function') {
-    renderProfilesPanel();
-  }
+  savedProfiles = (savedProfiles || []).filter((profile) => profile.id !== id);
+  saveTableStore('saved_profiles', savedProfiles);
+  persistSavedProfilesSnapshot();
+  if (typeof renderProfilesPanel === 'function') renderProfilesPanel();
   showToast('Profile removed ✦');
 }
 
@@ -219,355 +528,214 @@ function loadSavedProfileIntoForm(profile) {
   const mnEl = document.getElementById('middleName');
   const lnEl = document.getElementById('lastName');
   const dobEl = document.getElementById('dob');
+  const emEl = document.getElementById('email');
+
   if (fnEl) fnEl.value = profile.first_name || '';
-  if (mnEl) mnEl.value = profile.middle_name || '';
+  if (mnEl) mnEl.value = profile.middle_name || '.';
   if (lnEl) lnEl.value = profile.last_name || '';
   if (dobEl) dobEl.value = profile.dob || '';
-  closeSidebar();
-  // Trigger form submit
-  const form = document.getElementById('py-form');
-  if (form) form.dispatchEvent(new Event('submit', { bubbles: true }));
+  if (emEl) emEl.value = currentUser?.email || '';
+
+  if (typeof setLookupMode === 'function') setLookupMode('saved_profile');
 }
 
-// ── Save Prompt (on "Calculate Another" click) ────────────
-let pendingRestart = false;
-function handleRestartWithPrompt() {
-  const pyNum = document.getElementById('py-number')?.textContent;
-  const fn = document.getElementById('firstName')?.value.trim();
-  const ln = document.getElementById('lastName')?.value.trim();
-  const dob = document.getElementById('dob')?.value;
-  const nameStr = [fn, ln].filter(Boolean).join(' ');
-  const hasResults = pyNum && pyNum !== '—' && fn && dob;
-  if (currentUser && hasResults) {
-    const exists = savedProfiles.find(p => p.first_name === fn && p.last_name === ln && p.dob === dob);
-    if (!exists) {
-      document.getElementById('save-prompt-name').textContent = nameStr || 'this person';
-      document.getElementById('save-prompt-overlay').classList.add('visible');
-      pendingRestart = true;
-      return;
-    }
-  }
-  doActualRestart();
+function getPreferredMode() {
+  return currentUser ? 'home' : 'guest';
 }
-function savePromptYes() {
-  document.getElementById('save-prompt-overlay').classList.remove('visible');
-  saveCurrentProfile().then(() => { if (pendingRestart) { pendingRestart = false; doActualRestart(); } });
-}
-function savePromptNo() {
-  document.getElementById('save-prompt-overlay').classList.remove('visible');
-  if (pendingRestart) { pendingRestart = false; doActualRestart(); }
-}
-handleRestartWithPrompt = function() {
-  pendingRestart = false;
-  if (typeof window.startFreshChart === 'function') {
-    window.startFreshChart();
-    return;
-  }
-  doActualRestart();
-};
-
-savePromptYes = function() {
-  document.getElementById('save-prompt-overlay')?.classList.remove('visible');
-  pendingRestart = false;
-  if (typeof window.startFreshChart === 'function') {
-    window.startFreshChart();
-    return;
-  }
-  doActualRestart();
-};
-
-savePromptNo = function() {
-  document.getElementById('save-prompt-overlay')?.classList.remove('visible');
-  pendingRestart = false;
-  if (typeof window.startFreshChart === 'function') {
-    window.startFreshChart();
-    return;
-  }
-  doActualRestart();
-};
-
-window.handleRestartWithPrompt = handleRestartWithPrompt;
-window.savePromptYes = savePromptYes;
-window.savePromptNo = savePromptNo;
-
-function doActualRestart() {
-  if (typeof window.startFreshChart === 'function') {
-    window.startFreshChart();
-    return;
-  }
-  // Call the existing restart logic in script.js
-  if (typeof App !== 'undefined' && typeof App.restart === 'function') {
-    App.restart();
-  } else if (typeof restartApp === 'function') restartApp();
-  else {
-    ['card-results','card-loading','monthly-accordion','sales-section','services-section'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.classList.add('hidden');
-    });
-    const form = document.getElementById('card-form');
-    if (form) form.classList.remove('hidden');
-    document.getElementById('py-form')?.reset();
-  }
-  // Reset save button
-  const btn = document.getElementById('save-profile-btn');
-  if (btn) { btn.classList.remove('saved'); btn.innerHTML = '💾 Save to Profiles'; }
-}
-
-// ── Paywall ───────────────────────────────────────────────
-const LOCKED_FEATURES = [
-  { id: 'monthly-accordion', title: 'Monthly Guidance', sub: 'Unlock to see personalized month-by-month guidance.' },
-];
-
-function updatePaywall() {
-  document.querySelectorAll('.paywall-lock').forEach(el => el.remove());
-  document.querySelectorAll('.nav-tab.nav-locked').forEach(link => {
-    link.classList.remove('nav-locked');
-    if (link.dataset.origHref) {
-      link.setAttribute('href', link.dataset.origHref);
-      delete link.dataset.origHref;
-    }
-  });
-  ['btn-first-name-inquiry','btn-love-match-inquiry','btn-year-ess','btn-mind-mode'].forEach(btnId => {
-    const btn = document.getElementById(btnId);
-    if (!btn) return;
-    if (btn.dataset.origOnclick) {
-      btn.setAttribute('onclick', btn.dataset.origOnclick);
-      delete btn.dataset.origOnclick;
-    }
-    btn.style.opacity = '';
-  });
-  const accountUnlockBtn = document.querySelector('.account-sheet-action-btn.unlock-btn');
-  if (accountUnlockBtn) accountUnlockBtn.style.display = 'none';
-  const unlockOverlay = document.getElementById('unlock-overlay');
-  if (unlockOverlay) unlockOverlay.style.display = 'none';
-  const badge = document.getElementById('as-unlocked-badge');
-  if (badge) badge.style.display = 'none';
-}
-
-function paywallNavHandler(e) {
-  e.preventDefault();
-}
-
-// ── UI: Auth Modal ────────────────────────────────────────
-function showAuthModal(tab = 'login') {
-  if (AUTH_DISABLED) return;
-  document.getElementById('auth-overlay').classList.add('visible');
-  switchAuthTab(tab);
-  setTimeout(focusActiveAuthInput, 120);
-}
-function closeAuthModal() {
-  if (AUTH_DISABLED) return;
-  document.getElementById('auth-overlay').classList.remove('visible');
-  clearAuthMessages();
-}
-function switchAuthTab(tab) {
-  if (AUTH_DISABLED) return;
-  document.querySelectorAll('.auth-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
-  document.getElementById('auth-login-form').style.display = tab === 'login' ? 'block' : 'none';
-  document.getElementById('auth-register-form').style.display = tab === 'register' ? 'block' : 'none';
-  clearAuthMessages();
-  setTimeout(focusActiveAuthInput, 0);
-}
-function focusActiveAuthInput() {
-  const activeForm = document.getElementById('auth-register-form')?.style.display !== 'none'
-    ? document.getElementById('auth-register-form')
-    : document.getElementById('auth-login-form');
-  activeForm?.querySelector('.auth-input')?.focus();
-}
-function clearAuthMessages() {
-  ['auth-error','auth-success'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) { el.textContent = ''; el.classList.remove('visible'); }
-  });
-}
-function showAuthError(msg) {
-  const el = document.getElementById('auth-error');
-  if (el) { el.textContent = msg; el.classList.add('visible'); }
-}
-function showAuthSuccess(msg) {
-  const el = document.getElementById('auth-success');
-  if (el) { el.textContent = msg; el.classList.add('visible'); }
-}
-
-async function handleLogin(e) {
-  if (AUTH_DISABLED) return;
-  e.preventDefault();
-  clearAuthMessages();
-  const email = document.getElementById('login-email').value.trim();
-  const password = document.getElementById('login-password').value;
-  const btn = document.getElementById('login-submit-btn');
-  if (!email || !password) { showAuthError('Please fill in all fields.'); return; }
-  btn.disabled = true; btn.textContent = 'Signing in…';
-  try {
-    await signIn(email, password);
-    showToast('Welcome back! ✦');
-    closeAuthModal();
-  } catch (err) {
-    showAuthError(err.message || 'Login failed. Check your credentials.');
-  } finally {
-    btn.disabled = false; btn.textContent = 'Sign In';
-  }
-}
-
-async function handleRegister(e) {
-  if (AUTH_DISABLED) return;
-  e.preventDefault();
-  clearAuthMessages();
-  const firstName = document.getElementById('register-first-name')?.value.trim() || '';
-  const lastName = document.getElementById('register-last-name')?.value.trim() || '';
-  const email = document.getElementById('register-email').value.trim();
-  const password = document.getElementById('register-password').value;
-  const confirm = document.getElementById('register-confirm').value;
-  const btn = document.getElementById('register-submit-btn');
-  if (!firstName) { showAuthError('Please enter your first name.'); return; }
-  if (!email || !password || !confirm) { showAuthError('Please fill in all fields.'); return; }
-  if (password.length < 6) { showAuthError('Password must be at least 6 characters.'); return; }
-  if (password !== confirm) { showAuthError('Passwords do not match.'); return; }
-  btn.disabled = true; btn.textContent = 'Creating account…';
-  try {
-    const data = await signUp(email, password, { firstName, lastName });
-    if (data?.session?.user) {
-      showToast(`Welcome, ${firstName}! âœ¦`);
-      closeAuthModal();
-    } else {
-    showAuthSuccess('✅ Account created! Check your email to confirm, then sign in.');
-    setTimeout(() => switchAuthTab('login'), 2500);
-    }
-  } catch (err) {
-    showAuthError(err.message || 'Registration failed. Please try again.');
-  } finally {
-    btn.disabled = false; btn.textContent = 'Create Account';
-  }
-}
-
-// ── UI: Unlock Modal ──────────────────────────────────────
-handleRegister = async function(e) {
-  if (AUTH_DISABLED) return;
-  e.preventDefault();
-  clearAuthMessages();
-
-  const firstName = document.getElementById('register-first-name')?.value.trim() || '';
-  const lastName = document.getElementById('register-last-name')?.value.trim() || '';
-  const email = document.getElementById('register-email')?.value.trim() || '';
-  const password = document.getElementById('register-password')?.value || '';
-  const confirm = document.getElementById('register-confirm')?.value || '';
-  const btn = document.getElementById('register-submit-btn');
-
-  if (!firstName) { showAuthError('Please enter your first name.'); return; }
-  if (!email || !password || !confirm) { showAuthError('Please fill in all fields.'); return; }
-  if (password.length < 6) { showAuthError('Password must be at least 6 characters.'); return; }
-  if (password !== confirm) { showAuthError('Passwords do not match.'); return; }
-
-  if (btn) {
-    btn.disabled = true;
-    btn.textContent = 'Creating account...';
-  }
-
-  try {
-    const data = await signUp(email, password, { firstName, lastName });
-    if (data?.session?.user) {
-      showToast(`Welcome, ${firstName}!`);
-      closeAuthModal();
-    } else {
-      showAuthSuccess('Account created! Check your email to confirm, then sign in.');
-      setTimeout(() => switchAuthTab('login'), 2500);
-    }
-  } catch (err) {
-    showAuthError(err.message || 'Registration failed. Please try again.');
-  } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = 'Create Account';
-    }
-  }
-};
-
-window.handleRegister = handleRegister;
-
-function showUnlockModal() {
-  closeUnlockModal();
-}
-function closeUnlockModal() {
-  document.getElementById('unlock-overlay')?.classList.remove('visible');
-  const inp = document.getElementById('unlock-code-input');
-  if (inp) inp.value = '';
-  const err = document.getElementById('unlock-error');
-  if (err) err.textContent = '';
-  const suc = document.getElementById('unlock-success-msg');
-  if (suc) { suc.style.display = 'none'; }
-  const btn = document.getElementById('unlock-submit-btn');
-  if (btn) { btn.style.display = ''; btn.disabled = false; btn.textContent = 'Unlock'; }
-}
-
-async function handleUnlockSubmit() {
-  closeUnlockModal();
-  return;
-  const code = document.getElementById('unlock-code-input').value;
-  const errEl = document.getElementById('unlock-error');
-  const sucEl = document.getElementById('unlock-success-msg');
-  const btn = document.getElementById('unlock-submit-btn');
-  if (!code) return;
-  errEl.textContent = '';
-  btn.disabled = true; btn.textContent = 'Checking…';
-  
-  try {
-    const ok = await attemptUnlock(code);
-    if (ok) {
-      if (sucEl) sucEl.style.display = 'block';
-      btn.style.display = 'none';
-      showToast('🔓 Full access unlocked! Everything is yours.');
-      setTimeout(closeUnlockModal, 2000);
-    } else {
-      errEl.textContent = 'Incorrect code. Please try again.';
-      btn.disabled = false; btn.textContent = 'Unlock';
-    }
-  } catch (err) {
-    errEl.textContent = 'Error verifying code. Try again.';
-    console.error(err);
-    btn.disabled = false; btn.textContent = 'Unlock';
-  }
-}
-
-// ── UI: Sidebar (graceful no-ops — sidebar removed in new layout) ─────
-function openSidebar()  { /* sidebar replaced by bottom nav */ }
-function closeSidebar() { /* no-op */  }
-function toggleSidebar(){ /* no-op */  }
-function toggleSidebarSection(id) { document.getElementById(id)?.classList.toggle('collapsed'); }
 
 function updateHeaderAuthUI() {
   const area = document.getElementById('header-auth-area');
   if (area) {
-    if (AUTH_DISABLED) {
-      area.innerHTML = '';
-    } else if (currentUser) {
+    if (currentUser) {
       const name = getCurrentUserPreferredName();
       area.innerHTML = `<button class="header-auth-btn" onclick="openAccountSheet()">👤 ${name}</button>`;
     } else {
       area.innerHTML = `<button class="header-auth-btn" onclick="showAuthModal('login')">Sign In / Register</button>`;
     }
   }
-  // Refresh home dashboard greeting if that function exists (defined in app-shell.js)
-  if (typeof refreshHomeDashboard === 'function') refreshHomeDashboard();
+  if (typeof updateHomeHeroHeader === 'function') updateHomeHeroHeader();
 }
 
-function updateSidebarDashboard() { /* no-op — sidebar removed */ }
+function updateSidebarDashboard() {}
 
 function renderSavedProfiles() {
-  // app-shell.js overrides this — this stub is a fallback
   const list = document.getElementById('sidebar-profiles-list');
   if (list) list.innerHTML = '';
-  // Trigger profiles panel refresh if available
   if (typeof renderProfilesPanel === 'function') renderProfilesPanel();
 }
 
-// Intercept monthly accordion clicks for paywall
-document.addEventListener('DOMContentLoaded', () => {
-  // Close modals on overlay click
-  document.getElementById('auth-overlay')?.addEventListener('click', e => {
-    if (e.target.id === 'auth-overlay') closeAuthModal();
-  });
-  document.getElementById('unlock-overlay')?.addEventListener('click', e => {
-    if (e.target.id === 'unlock-overlay') closeUnlockModal();
-  });
-  document.getElementById('sidebar-backdrop')?.addEventListener('click', closeSidebar);
+function showAuthModal(tab = 'login') {
+  const overlay = document.getElementById('auth-overlay');
+  if (!overlay) return;
+  overlay.style.display = 'flex';
+  overlay.classList.add('visible');
+  switchAuthTab(tab);
+}
+
+function closeAuthModal() {
+  const overlay = document.getElementById('auth-overlay');
+  if (!overlay) return;
+  overlay.classList.remove('visible');
+  overlay.style.display = 'none';
+  clearAuthMessages();
+}
+
+function switchAuthTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === tab));
+  const loginForm = document.getElementById('auth-login-form');
+  const registerForm = document.getElementById('auth-register-form');
+  if (loginForm) loginForm.style.display = tab === 'login' ? 'block' : 'none';
+  if (registerForm) registerForm.style.display = tab === 'register' ? 'block' : 'none';
+  clearAuthMessages();
+  setTimeout(focusActiveAuthInput, 0);
+}
+
+function clearAuthMessages() {
+  const err = document.getElementById('auth-error');
+  const ok = document.getElementById('auth-success');
+  if (err) err.textContent = '';
+  if (ok) ok.textContent = '';
+}
+
+function showAuthError(message) {
+  const err = document.getElementById('auth-error');
+  if (err) err.textContent = message;
+}
+
+function showAuthSuccess(message) {
+  const ok = document.getElementById('auth-success');
+  if (ok) ok.textContent = message;
+}
+
+function focusActiveAuthInput() {}
+
+async function handleLogin(e) {
+  e.preventDefault();
+  clearAuthMessages();
+  const email = document.getElementById('login-email')?.value.trim() || '';
+  const password = document.getElementById('login-password')?.value || '';
+  const btn = document.getElementById('login-submit-btn');
+  if (!email || !password) {
+    showAuthError('Please fill in all fields.');
+    return;
+  }
+  if (btn) { btn.disabled = true; btn.textContent = 'Signing in…'; }
+  try {
+    await signIn(email, password);
+    showToast('Welcome back! ✦');
+    closeAuthModal();
+  } catch (error) {
+    showAuthError(error.message || 'Login failed. Check your credentials.');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Sign In'; }
+  }
+}
+
+async function handleRegister(e) {
+  e.preventDefault();
+  clearAuthMessages();
+  const firstName = document.getElementById('register-first-name')?.value.trim() || '';
+  const lastName = document.getElementById('register-last-name')?.value.trim() || '';
+  const email = document.getElementById('register-email')?.value.trim() || '';
+  const password = document.getElementById('register-password')?.value || '';
+  const confirm = document.getElementById('register-confirm-password')?.value || '';
+  const btn = document.getElementById('register-submit-btn');
+  if (!email || !password || !confirm) {
+    showAuthError('Please fill in all required fields.');
+    return;
+  }
+  if (password !== confirm) {
+    showAuthError('Passwords do not match.');
+    return;
+  }
+  if (btn) { btn.disabled = true; btn.textContent = 'Creating account…'; }
+  try {
+    await signUp(email, password, { firstName, lastName });
+    showToast(`Welcome, ${firstName || 'friend'}! ✦`);
+    closeAuthModal();
+  } catch (error) {
+    showAuthError(error.message || 'Could not create account.');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Create Account'; }
+  }
+}
+
+function updatePaywall() {}
+
+function openAccountSheet() {
+  if (!currentUser) {
+    showAuthModal('login');
+    return;
+  }
+  const overlay = document.getElementById('account-sheet-overlay');
+  if (!overlay) return;
+  const name = getCurrentUserPreferredName();
+  const initial = (name[0] || '?').toUpperCase();
+  const asAvatar = document.getElementById('account-sheet-avatar');
+  const asName = document.getElementById('account-sheet-name');
+  const asEmail = document.getElementById('account-sheet-email');
+  if (asAvatar) asAvatar.textContent = initial;
+  if (asName) asName.textContent = name;
+  if (asEmail) asEmail.textContent = currentUser.email;
+  overlay.classList.add('visible');
+}
+
+function closeAccountSheet() {
+  document.getElementById('account-sheet-overlay')?.classList.remove('visible');
+}
+
+function updateHomeHeroHeader() {}
+
+function renderLocalProfilesIntoStore(records) {
+  savedProfiles = Array.isArray(records) ? records : [];
+  persistSavedProfilesSnapshot();
+  saveTableStore('saved_profiles', savedProfiles);
+  renderSavedProfiles();
+}
+
+function bootstrapLocalSession() {
+  const session = getStoredSession();
+  currentUser = session?.user || null;
+  if (currentUser) {
+    loadUserSettings();
+    loadSavedProfiles();
+  }
+  updateHeaderAuthUI();
+}
+
+bootstrapLocalSession();
+
+Object.defineProperty(window, 'currentUser', {
+  get: () => currentUser,
+  set: (value) => { currentUser = value; }
 });
+Object.defineProperty(window, 'userSettings', {
+  get: () => userSettings,
+  set: (value) => { userSettings = value; }
+});
+Object.defineProperty(window, 'savedProfiles', {
+  get: () => savedProfiles,
+  set: (value) => { savedProfiles = Array.isArray(value) ? value : []; }
+});
+window.loadUserSettings = loadUserSettings;
+window.loadSavedProfiles = loadSavedProfiles;
+window.persistOwnProfileSnapshot = persistOwnProfileSnapshot;
+window.getOwnProfileSnapshot = getOwnProfileSnapshot;
+window.persistSavedProfilesSnapshot = persistSavedProfilesSnapshot;
+window.getSavedProfilesSnapshot = getSavedProfilesSnapshot;
+window.getSavedProfilesStorageKey = getSavedProfilesStorageKey;
+window.getOwnProfileStorageKey = getOwnProfileStorageKey;
+window.updateHeaderAuthUI = updateHeaderAuthUI;
+window.updateSidebarDashboard = updateSidebarDashboard;
+window.renderSavedProfiles = renderSavedProfiles;
+window.showAuthModal = showAuthModal;
+window.closeAuthModal = closeAuthModal;
+window.switchAuthTab = switchAuthTab;
+window.handleLogin = handleLogin;
+window.handleRegister = handleRegister;
+window.updatePaywall = updatePaywall;
+window.openAccountSheet = openAccountSheet;
+window.closeAccountSheet = closeAccountSheet;
+window.deleteProfile = deleteProfile;
+window.loadSavedProfileIntoForm = loadSavedProfileIntoForm;
+window.getPreferredMode = getPreferredMode;

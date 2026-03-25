@@ -5,7 +5,7 @@
    ═══════════════════════════════════════════════════════════ */
 'use strict';
 
-const AUTH_UI_DISABLED = true;
+const AUTH_UI_DISABLED = false;
 
 /* ─────────────────────────────────────────────────────────────
    STUB: keep auth-system.js happy (sidebar removed in new layout)
@@ -22,7 +22,7 @@ let activeTab = 'home';
 let _homeRestoreInFlight = false;
 let currentLookupMode = 'guest';
 let pendingLookupMode = null;
-const PROFILE_SAVING_ENABLED = false;
+const PROFILE_SAVING_ENABLED = true;
 
 function setLookupMode(mode) {
   currentLookupMode = mode || 'guest';
@@ -955,7 +955,7 @@ async function submitAddPerson() {
       });
       upsertSavedProfileLocally(localProfile);
       closeAddPersonModal();
-      showToast(`âœ¦ ${profileName} saved on this device. Supabase sync failed.`, 'error');
+      showToast(`âœ¦ ${profileName} saved on this device. Save failed.`, 'error');
       switchTab('profiles');
       return;
       if (errEl) errEl.textContent = `Could not save: ${error.message}`;
@@ -985,7 +985,7 @@ async function submitAddPerson() {
     });
     upsertSavedProfileLocally(localProfile);
     closeAddPersonModal();
-    showToast(`âœ¦ ${localProfile.profile_name} saved on this device. ${getSaveErrorMessage(err, 'Supabase sync failed.')}`, 'error');
+    showToast(`âœ¦ ${localProfile.profile_name} saved on this device. ${getSaveErrorMessage(err, 'Save failed.')}`, 'error');
     switchTab('profiles');
     return;
     if (errEl) errEl.textContent = `Error: ${getSaveErrorMessage(err, 'Could not save. Please try again.')}`;
@@ -1044,7 +1044,7 @@ async function saveCurrentProfile() {
     }, 'Saving current profile');
 
     if (error) {
-    console.error('[saveCurrentProfile] Supabase error:', error);
+    console.error('[saveCurrentProfile] Save error:', error);
       throw error;
     }
     console.log('[saveCurrentProfile] Success:', data);
@@ -1067,7 +1067,7 @@ async function saveCurrentProfile() {
       save_status: 'local_only'
     });
     upsertSavedProfileLocally(localProfile);
-    showToast(`âœ¦ ${profileName} saved on this device. ${getSaveErrorMessage(e, 'Supabase sync failed.')}`, 'error');
+    showToast(`âœ¦ ${profileName} saved on this device. ${getSaveErrorMessage(e, 'Save failed.')}`, 'error');
     if (btn) { btn.classList.add('saved'); btn.innerHTML = 'âœ… Saved on This Device'; btn.disabled = false; }
     return;
     showToast(`Could not save: ${getSaveErrorMessage(e, 'unknown error')}`, 'error');
@@ -1629,16 +1629,6 @@ saveUserOwnProfile = async function() {
   return null;
 };
 
-autoLoadUserProfile = function() {
-  _homeRestoreInFlight = false;
-  return false;
-};
-
-restoreOwnProfileReading = function() {
-  _homeRestoreInFlight = false;
-  return false;
-};
-
 ensureHomeDashboardState = function() {
   renderHomeExplorePanel();
   refreshHomeDashboard();
@@ -1652,60 +1642,6 @@ ensureHomeDashboardState = function() {
   }
 
   _homeRestoreInFlight = false;
-};
-
-routeLoggedInUser = function() {
-  startFreshChart({ focusFirst: false });
-};
-
-openAddPersonModal = function() {
-  startFreshChart();
-  showToast('Profile saving is off for now. Starting a new chart instead.');
-};
-
-submitAddPerson = async function() {
-  closeAddPersonModal();
-  startFreshChart();
-  showToast('Profile saving is off for now. Enter a new chart on Home instead.');
-};
-
-saveCurrentProfile = async function() {
-  showToast('Profile saving is off for now. Use New Chart to start over anytime.');
-};
-
-loadSavedProfilesIfNeeded = async function() {
-  savedProfiles = [];
-  renderProfilesPanel();
-};
-
-renderProfilesPanel = function() {
-  const container = document.getElementById('profiles-panel-content');
-  if (!container) return;
-
-  const header = `
-    <div class="panel-topbar panel-topbar--split">
-      <button class="panel-back-btn" type="button" onclick="goHomeTab()" aria-label="Back to Home">‹</button>
-      <div class="panel-topbar-copy">
-        <div class="panel-topbar-title">My Profiles</div>
-        <div class="panel-topbar-sub">Profile saving is turned off for now while we keep charts starting fresh.</div>
-      </div>
-      <div class="panel-topbar-meta">Off</div>
-    </div>`;
-
-  container.innerHTML = `
-    ${header}
-    <div class="profiles-empty">
-      <span class="profiles-empty-icon">↺</span>
-      <div class="profiles-empty-title">Start a new chart anytime</div>
-      <div class="profiles-empty-sub">Use Home or the center button to begin a fresh reading without saving a profile first.</div>
-      <button class="profiles-empty-btn" onclick="startFreshChart()">Start New Chart</button>
-    </div>`;
-};
-
-renderSavedProfiles = function() {
-  if (activeTab === 'profiles') renderProfilesPanel();
-  const list = document.getElementById('sidebar-profiles-list');
-  if (list) list.innerHTML = '';
 };
 
 window.startFreshChart = startFreshChart;

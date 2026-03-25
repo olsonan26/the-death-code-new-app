@@ -21,8 +21,6 @@
     <link rel="stylesheet" href="case-studies.css" />
     <link rel="stylesheet" href="chart.css" />
     <link rel="stylesheet" href="day-calendar.css" />
-    <!-- Supabase JS CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 </head>
 
 <body>
@@ -892,7 +890,7 @@
         </div>
     </div>
 
-    <!-- duplicate supabase removed - loaded once in <head> -->
+    <!-- duplicate backend script removed - loaded once in <head> -->
     <!-- ── ADD PERSON MODAL ──────────────────────────────── -->
     <div id="add-person-overlay" role="dialog" aria-modal="true" aria-label="Add a person">
         <div class="add-person-sheet">
@@ -1059,73 +1057,8 @@
         <div class="section-content-area" id="pd-section-content"></div>
     </div>
 
-    <!-- ── FLOATING AI ADVISOR PANEL ───────────────────── -->
-    <button id="advisor-floating-btn" class="advisor-floating-btn" onclick="toggleAdvisorPanel()" aria-label="Open AI Advisor">
-        <span class="advisor-floating-icon">✦</span>
-        <span class="advisor-floating-label">Advisor</span>
-    </button>
-
-    <div id="advisor-float-overlay" class="advisor-float-overlay" onclick="closeAdvisorPanel()"></div>
-    <div id="advisor-float-panel" class="advisor-float-panel">
-        <div class="advisor-float-header">
-            <div class="advisor-float-header-info">
-                <span class="advisor-float-icon">✦</span>
-                <div>
-                    <div class="advisor-float-title">AI Advisor</div>
-                    <div class="advisor-float-sub">Ask about your path or timing</div>
-                </div>
-            </div>
-            <button class="advisor-float-close" onclick="closeAdvisorPanel()" aria-label="Close Advisor">✕</button>
-        </div>
-        <div class="advisor-float-body">
-            <div class="ai-advisor-context-card">
-                <div class="ai-advisor-context-copy">
-                    <div class="ai-advisor-context-eyebrow">Current Focus</div>
-                    <div class="ai-advisor-context-title" id="ai-current-context-name">My Profile</div>
-                    <div class="ai-advisor-context-sub" id="ai-current-context-sub">The advisor will answer from your own chart and current cycles.</div>
-                </div>
-                <div class="ai-advisor-context-actions">
-                    <button class="ai-pill-btn" type="button" onclick="openAIProfilePicker('primary')">Change focus</button>
-                    <button class="ai-pill-btn ai-pill-btn--secondary" type="button" onclick="openAIProfilePicker('mention')">@ Tag profile</button>
-                </div>
-            </div>
-
-            <div class="ai-advisor-quick-row">
-                <div class="ai-advisor-quick-label">Quick prompts</div>
-                <div class="ai-advisor-quick-list" id="ai-quick-prompts"></div>
-            </div>
-
-            <div class="ai-advisor-thread-wrap">
-                <div class="ai-thread" id="ai-thread" aria-live="polite"></div>
-            </div>
-
-            <div class="ai-advisor-composer-card">
-                <div class="ai-related-context-bar" id="ai-related-context-bar"></div>
-                <div class="ai-composer-toolbar">
-                    <button class="ai-toolbar-btn" type="button" onclick="openAIProfilePicker('mention')">@ Tag a saved profile</button>
-                    <button class="ai-toolbar-btn ai-toolbar-btn--secondary" type="button" onclick="clearAIThread()">New chat</button>
-                </div>
-                <div class="ai-composer-stack">
-                    <label class="ai-composer-label" for="ai-message-input">Message the advisor</label>
-                    <textarea id="ai-message-input" class="ai-message-input" rows="3"
-                        placeholder="Ask about your current month, your relationship patterns, or type @ to bring in one of your saved profiles."></textarea>
-                    <div class="ai-mention-menu hidden" id="ai-mention-menu"></div>
-                </div>
-                <div class="ai-composer-footer">
-                    <div class="ai-composer-hint" id="ai-composer-hint">Saved profile snapshots keep replies personal.</div>
-                    <button class="ai-send-btn" id="ai-send-btn" type="button" onclick="sendAIMessage()">
-                        <span>Send</span>
-                        <span aria-hidden="true">✦</span>
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <script src="auth-system.js"></script>
-    <script src="ai-assistant.js"></script>
     <script src="app-shell.js"></script>
-    <script src="ai-advisor-ui.js"></script>
     <script src="day-calendar.js"></script>
 
 </body>
