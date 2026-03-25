@@ -571,6 +571,8 @@
   padding: 28px;
   max-width: 380px;
   width: 90%;
+  max-height: 78vh;
+  overflow-y: auto;
   box-shadow: 0 20px 60px rgba(0,0,0,0.5);
   position: relative;
 }
@@ -629,7 +631,7 @@
   font-size: 14px;
   line-height: 1.7;
   color: rgba(255,255,255,0.65);
-  text-align: center;
+  text-align: left;
 }
 
 /* ── Empty State ──────────────────────────────────────────── */
@@ -808,4 +810,3 @@
     padding: 10px 6px;
   }
 }
-

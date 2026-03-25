@@ -9,11 +9,17 @@ const DAYCAL_MONTHS = [
   'January','February','March','April','May','June',
   'July','August','September','October','November','December'
 ];
+const DAYCAL_READING_SYSTEM_URL = encodeURI('supabase/The Complete PME & PM & PMC Reading System.txt');
 
 /* ─── State ─────────────────────────────────────────────── */
 let _daycalCurrentMonth = new Date().getMonth(); // 0-indexed
 let _daycalCurrentYear = new Date().getFullYear();
 let _daycalData = null; // cached chart data
+let _daycalReadingSystemPromise = null;
+let _daycalReadingSystem = {
+  PME: {},
+  PM: {}
+};
 
 /* ─── Floating Advisor Panel ─────────────────────────────── */
 function toggleAdvisorPanel() {
@@ -111,8 +117,108 @@ function getDailySigValue(val) {
   return null;
 }
 
+function escapeDaycalHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[char]));
+}
+
+function daycalSectionForType(type) {
+  const normalized = String(type || '').toUpperCase();
+  if (normalized === 'PME') return 'PME';
+  if (normalized === 'PM') return 'PM';
+  return null;
+}
+
+function parseDaycalReadingSystem(text) {
+  const normalized = String(text || '').replace(/\r\n/g, '\n').replace(/\uFEFF/g, '');
+  const parsed = { PME: {}, PM: {} };
+
+  const parseSection = (sectionNumber, type) => {
+    const sectionRegex = new RegExp(
+      `Section\\s+${sectionNumber}:[\\s\\S]*?(?=\\nSection\\s+\\d+:|$)`,
+      'i'
+    );
+    const sectionMatch = normalized.match(sectionRegex);
+    if (!sectionMatch) return;
+
+    const sectionText = sectionMatch[0];
+    const itemRegex = new RegExp(
+      `${type}\\s+(\\d):\\s*([^\\n]+)\\nUSE DESCRIPTION(?:\\u2192|->)\\s*([\\s\\S]*?)(?=\\n${type}\\s+\\d:|\\nSection\\s+\\d+:|$)`,
+      'gi'
+    );
+
+    let itemMatch;
+    while ((itemMatch = itemRegex.exec(sectionText)) !== null) {
+      const value = parseInt(itemMatch[1], 10);
+      if (!Number.isFinite(value)) continue;
+      const title = itemMatch[2].trim();
+      const description = itemMatch[3]
+        .replace(/\n{3,}/g, '\n\n')
+        .replace(/[ \t]+\n/g, '\n')
+        .trim();
+      parsed[type][value] = { title, description };
+    }
+  };
+
+  parseSection(1, 'PME');
+  parseSection(2, 'PM');
+  return parsed;
+}
+
+async function loadDaycalReadingSystem() {
+  if (_daycalReadingSystemPromise) return _daycalReadingSystemPromise;
+
+  _daycalReadingSystemPromise = fetch(DAYCAL_READING_SYSTEM_URL, { cache: 'force-cache' })
+    .then(async response => {
+      if (!response.ok) {
+        throw new Error(`Failed to load PME/PM reading system: ${response.status}`);
+      }
+      const text = await response.text();
+      const parsed = parseDaycalReadingSystem(text);
+      _daycalReadingSystem = parsed;
+      return parsed;
+    })
+    .catch(err => {
+      console.warn('[Day Calendar] Could not load reading system file:', err);
+      return _daycalReadingSystem;
+    })
+    .finally(() => {
+      _daycalReadingSystemPromise = null;
+    });
+
+  return _daycalReadingSystemPromise;
+}
+
+function getDaycalReadingEntry(type, value) {
+  const section = daycalSectionForType(type);
+  if (!section) return null;
+  return _daycalReadingSystem[section]?.[Number(value)] || null;
+}
+
+function renderDaycalPopup(popup, { accentColor, typeLabel, subtitle, number, description }) {
+  if (!popup) return;
+
+  popup.innerHTML = `
+    <div class="daycal-popup-card">
+      <div class="daycal-popup-close" onclick="closeDaycalPopup()">✕</div>
+      <div class="daycal-popup-header" style="border-left: 4px solid ${accentColor}">
+        <div class="daycal-popup-type">${escapeDaycalHtml(typeLabel)}</div>
+        ${subtitle ? `<div class="daycal-popup-day">${escapeDaycalHtml(subtitle)}</div>` : ''}
+      </div>
+      <div class="daycal-popup-number" style="color: ${accentColor}">${escapeDaycalHtml(number)}</div>
+      <div class="daycal-popup-desc">${escapeDaycalHtml(description).replace(/\n/g, '<br>')}</div>
+    </div>
+  `;
+}
+
 /* ─── Init Day Calendar tab ──────────────────────────────── */
 function initDayCalendarTab() {
+  void loadDaycalReadingSystem();
   renderMonthPicker();
   renderDayCalendar();
 }
@@ -399,35 +505,43 @@ function showDaycalLineInfo(event, type, dayNum, value) {
     advice: '#ffffff'
   };
 
-  popup.innerHTML = `
-    <div class="daycal-popup-card">
-      <div class="daycal-popup-close" onclick="closeDaycalPopup()">✕</div>
-      <div class="daycal-popup-header" style="border-left: 4px solid ${colors[type]}">
-        <div class="daycal-popup-type">${labels[type]}</div>
-        <div class="daycal-popup-day">Day ${dayNum}</div>
-      </div>
-      <div class="daycal-popup-number" style="color: ${colors[type]}">${value}</div>
-      <div class="daycal-popup-desc">Description for ${type} number ${value} will appear here once descriptions are loaded.</div>
-    </div>
-  `;
+  renderDaycalPopup(popup, {
+    accentColor: colors[type],
+    typeLabel: labels[type],
+    subtitle: `Day ${dayNum}`,
+    number: value,
+    description: `Description for ${type} number ${value} will appear here once descriptions are loaded.`
+  });
   popup.style.display = 'block';
 }
 
-function showDaycalNumberInfo(type, value) {
+async function showDaycalNumberInfo(type, value) {
   const popup = document.getElementById('daycal-info-popup');
   if (!popup) return;
 
-  popup.innerHTML = `
-    <div class="daycal-popup-card">
-      <div class="daycal-popup-close" onclick="closeDaycalPopup()">✕</div>
-      <div class="daycal-popup-header" style="border-left: 4px solid #fce750">
-        <div class="daycal-popup-type">${type} NUMBER</div>
-      </div>
-      <div class="daycal-popup-number" style="color: #fce750">${value}</div>
-      <div class="daycal-popup-desc">${type} description for number ${value} will appear here once descriptions are loaded.</div>
-    </div>
-  `;
   popup.style.display = 'block';
+  renderDaycalPopup(popup, {
+    accentColor: '#fce750',
+    typeLabel: `${String(type).toUpperCase()} NUMBER`,
+    subtitle: 'Loading description...',
+    number: value,
+    description: 'Loading the reading system...'
+  });
+
+  try {
+    await loadDaycalReadingSystem();
+  } catch (err) {
+    console.warn('[Day Calendar] Reading system load failed:', err);
+  }
+
+  const entry = getDaycalReadingEntry(type, value);
+  renderDaycalPopup(popup, {
+    accentColor: '#fce750',
+    typeLabel: `${String(type).toUpperCase()} ${value}`,
+    subtitle: entry?.title || 'Reading not found',
+    number: value,
+    description: entry?.description || `No ${String(type).toUpperCase()} description was found for ${value}.`
+  });
 }
 
 function closeDaycalPopup() {
