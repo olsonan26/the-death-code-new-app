@@ -18,7 +18,8 @@ let _daycalData = null; // cached chart data
 let _daycalReadingSystemPromise = null;
 let _daycalReadingSystem = {
   PME: {},
-  PM: {}
+  PM: {},
+  combos: {}
 };
 
 /* ─── Floating Advisor Panel ─────────────────────────────── */
@@ -136,7 +137,7 @@ function daycalSectionForType(type) {
 
 function parseDaycalReadingSystem(text) {
   const normalized = String(text || '').replace(/\r\n/g, '\n').replace(/\uFEFF/g, '');
-  const parsed = { PME: {}, PM: {} };
+  const parsed = { PME: {}, PM: {}, combos: {} };
 
   const parseSection = (sectionNumber, type) => {
     const sectionRegex = new RegExp(
@@ -167,6 +168,38 @@ function parseDaycalReadingSystem(text) {
 
   parseSection(1, 'PME');
   parseSection(2, 'PM');
+
+  const comboSectionRegex = new RegExp(
+    `Section\\s+4:[\\s\\S]*?(?=\\nSection\\s+\\d+:|$)`,
+    'i'
+  );
+  const comboSectionMatch = normalized.match(comboSectionRegex);
+  if (comboSectionMatch) {
+    const comboText = comboSectionMatch[0];
+    const comboRegex = new RegExp(
+      `PME\\s+(\\d)\\s+\\+\\s+PM\\s+(\\d)\\s+(?:\\u2192|->)\\s+PMC\\s+(\\d)\\s*\\n([\\s\\S]*?)(?=\\nPME\\s+\\d\\s+\\+\\s+PM\\s+\\d\\s+(?:\\u2192|->)\\s+PMC\\s+\\d|\\nSection\\s+\\d+:|$)`,
+      'gi'
+    );
+    let comboMatch;
+    while ((comboMatch = comboRegex.exec(comboText)) !== null) {
+      const pme = parseInt(comboMatch[1], 10);
+      const pm = parseInt(comboMatch[2], 10);
+      const pmc = parseInt(comboMatch[3], 10);
+      if (![pme, pm, pmc].every(Number.isFinite)) continue;
+
+      const body = comboMatch[4]
+        .replace(/\n{3,}/g, '\n\n')
+        .replace(/[ \t]+\n/g, '\n')
+        .trim();
+      const summaryMatch = body.match(/Summary:\s*([\s\S]*?)(?:\n\s*\n|$)/i);
+
+      parsed.combos[`${pme}-${pm}`] = {
+        title: `PME ${pme} + PM ${pm} → PMC ${pmc}`,
+        summary: summaryMatch ? summaryMatch[1].trim() : '',
+        description: body
+      };
+    }
+  }
   return parsed;
 }
 
@@ -198,6 +231,11 @@ function getDaycalReadingEntry(type, value) {
   const section = daycalSectionForType(type);
   if (!section) return null;
   return _daycalReadingSystem[section]?.[Number(value)] || null;
+}
+
+function getDaycalComboEntry(pme, pm) {
+  const key = `${Number(pme)}-${Number(pm)}`;
+  return _daycalReadingSystem.combos?.[key] || null;
 }
 
 function renderDaycalPopup(popup, { accentColor, typeLabel, subtitle, number, description }) {
@@ -350,7 +388,7 @@ function renderDayCalendar() {
   const monthData = yearData.months[_daycalCurrentMonth];
   const pm = monthData.PM;
   const pme = monthData.PME;
-  const mcom = monthData.MCOM;
+  const pmc = monthData.MCOM;
   const ess = monthData.ess;
   const py = monthData.PY;
 
@@ -361,7 +399,7 @@ function renderDayCalendar() {
   // Build day data
   const days = [];
   for (let d = 1; d <= daysInMonth; d++) {
-    const data = getDayData(d, pm, pme, mcom);
+    const data = getDayData(d, pm, pme, pmc);
     days.push({ d, ...data });
   }
 
@@ -421,10 +459,33 @@ function renderDayCalendar() {
         </div>
       </div>
 
-      <!-- PME Number -->
-      <div class="daycal-pme-row">
-        <span class="daycal-pme-label">PME</span>
-        <button class="daycal-pme-value" onclick="showDaycalNumberInfo('PME', ${pme})">${pme}</button>
+      <!-- Month Insight Cards -->
+      <div class="daycal-cycle-summary">
+        <button class="daycal-cycle-card daycal-cycle-card-pme" onclick="showDaycalNumberInfo('PME', ${pme})" aria-label="Open PME description">
+          <div class="daycal-cycle-copy-wrap">
+            <div class="daycal-cycle-tag">PME</div>
+            <div class="daycal-cycle-copy">Click here to see how you may be feeling this month.</div>
+          </div>
+          <div class="daycal-cycle-value">${pme}</div>
+        </button>
+
+        <div class="daycal-cycle-row">
+          <button class="daycal-cycle-card daycal-cycle-card-pm" onclick="showDaycalNumberInfo('PM', ${pm})" aria-label="Open PM description">
+            <div class="daycal-cycle-copy-wrap">
+              <div class="daycal-cycle-tag">PM</div>
+              <div class="daycal-cycle-copy">Click here to see what your environment may be like.</div>
+            </div>
+            <div class="daycal-cycle-value">${pm}</div>
+          </button>
+
+          <button class="daycal-cycle-card daycal-cycle-card-pmc" onclick="showDaycalNumberInfo('PMC', ${pmc}, ${pme}, ${pm})" aria-label="Open PMC description">
+            <div class="daycal-cycle-copy-wrap">
+              <div class="daycal-cycle-tag">PMC</div>
+              <div class="daycal-cycle-copy">Advice for your month based on how you may be feeling.</div>
+            </div>
+            <div class="daycal-cycle-value">${pmc}</div>
+          </button>
+        </div>
       </div>
 
       <!-- Calendar Grid -->
@@ -470,11 +531,6 @@ function renderDayCalendar() {
         </table>
       </div>
 
-      <!-- PM Number -->
-      <div class="daycal-pm-row">
-        <span class="daycal-pm-label">PM</span>
-        <button class="daycal-pm-value" onclick="showDaycalNumberInfo('PM', ${pm})">${pm}</button>
-      </div>
     </div>
 
     <!-- Info popup area -->
@@ -515,23 +571,38 @@ function showDaycalLineInfo(event, type, dayNum, value) {
   popup.style.display = 'block';
 }
 
-async function showDaycalNumberInfo(type, value) {
+async function showDaycalNumberInfo(type, value, pme, pm) {
   const popup = document.getElementById('daycal-info-popup');
   if (!popup) return;
 
   popup.style.display = 'block';
+  const normalizedType = String(type).toUpperCase();
+  const isCombo = normalizedType === 'PMC';
+
   renderDaycalPopup(popup, {
     accentColor: '#fce750',
-    typeLabel: `${String(type).toUpperCase()} NUMBER`,
-    subtitle: 'Loading description...',
+    typeLabel: isCombo ? `PMC ${value}` : `${normalizedType} NUMBER`,
+    subtitle: isCombo ? 'Loading combined monthly advice...' : 'Loading description...',
     number: value,
-    description: 'Loading the reading system...'
+    description: isCombo ? 'Loading the combined month reading...' : 'Loading the reading system...'
   });
 
   try {
     await loadDaycalReadingSystem();
   } catch (err) {
     console.warn('[Day Calendar] Reading system load failed:', err);
+  }
+
+  if (isCombo) {
+    const comboEntry = getDaycalComboEntry(pme, pm);
+    renderDaycalPopup(popup, {
+      accentColor: '#fce750',
+      typeLabel: comboEntry?.title || `PMC ${value}`,
+      subtitle: comboEntry?.summary || 'Combined monthly advice',
+      number: value,
+      description: comboEntry?.description || 'No combined monthly reading was found for this month.'
+    });
+    return;
   }
 
   const entry = getDaycalReadingEntry(type, value);

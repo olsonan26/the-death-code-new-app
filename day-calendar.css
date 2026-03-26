@@ -405,46 +405,87 @@
   flex-shrink: 0;
 }
 
-/* ── PME/PM Rows ──────────────────────────────────────────── */
-.daycal-pme-row,
-.daycal-pm-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  margin: 14px 0;
+/* ── Month Insight Cards ──────────────────────────────────── */
+.daycal-cycle-summary {
   position: relative;
   z-index: 1;
+  margin: 14px 0 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-.daycal-pme-label,
-.daycal-pm-label {
-  font-size: 13px;
-  font-weight: 700;
-  color: rgba(255,255,255,0.5);
+.daycal-cycle-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.daycal-cycle-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  padding: 16px 18px;
+  border-radius: 18px;
+  border: 1px solid rgba(252,231,80,0.18);
+  background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.daycal-cycle-card:hover {
+  transform: translateY(-1px);
+  border-color: rgba(252,231,80,0.34);
+  background: linear-gradient(180deg, rgba(252,231,80,0.08), rgba(255,255,255,0.03));
+}
+
+.daycal-cycle-copy-wrap {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 auto;
+}
+
+.daycal-cycle-tag {
+  font-size: 12px;
+  font-weight: 800;
+  color: rgba(255,255,255,0.52);
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
 
-.daycal-pme-value,
-.daycal-pm-value {
+.daycal-cycle-copy {
+  font-size: 14px;
+  line-height: 1.45;
+  color: rgba(255,255,255,0.9);
+}
+
+.daycal-cycle-value {
+  flex: 0 0 auto;
+  min-width: 48px;
+  height: 48px;
+  padding: 0 16px;
+  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-family: 'Outfit', sans-serif;
   font-size: 22px;
   font-weight: 800;
   color: #fce750;
   background: rgba(252,231,80,0.1);
   border: 1px solid rgba(252,231,80,0.3);
-  border-radius: 12px;
-  padding: 6px 18px;
-  cursor: pointer;
-  transition: all 0.2s;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.18);
 }
 
-.daycal-pme-value:hover,
-.daycal-pm-value:hover {
-  background: rgba(252,231,80,0.2);
-  border-color: rgba(252,231,80,0.5);
-  transform: scale(1.05);
+.daycal-cycle-card-pmc .daycal-cycle-value {
+  background: rgba(252,231,80,0.08);
 }
 
 /* ── Calendar Grid ────────────────────────────────────────── */
@@ -758,6 +799,25 @@
   .daycal-pm-value {
     font-size: 18px;
     padding: 4px 14px;
+  }
+
+  .daycal-cycle-row {
+    grid-template-columns: 1fr;
+  }
+
+  .daycal-cycle-card {
+    padding: 14px 16px;
+  }
+
+  .daycal-cycle-copy {
+    font-size: 13px;
+  }
+
+  .daycal-cycle-value {
+    min-width: 44px;
+    height: 44px;
+    padding: 0 14px;
+    font-size: 18px;
   }
 
   .advisor-float-panel {
