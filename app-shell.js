@@ -363,8 +363,14 @@ function ensureHomeDashboardState() {
    FORM SUBMIT — calls App.handleFormSubmit() from script.js
    Then shows the results CHOICE SCREEN instead of raw output.
 ───────────────────────────────────────────────────────────── */
-function runCalculation() {
+async function runCalculation() {
   setLookupMode(inferLookupModeFromForm());
+
+  // Guest email capture: if not logged in, ask for email before first reading
+  if (!currentUser && typeof gateGuestReading === 'function') {
+    await gateGuestReading();
+  }
+
   // Actually run the numerology calc (defined in script.js as App.handleFormSubmit)
   if (typeof App !== 'undefined' && typeof App.handleFormSubmit === 'function') {
     App.handleFormSubmit();
@@ -1621,13 +1627,13 @@ hasOwnProfileData = function(source = getOwnProfileSource()) {
   return _originalHasOwnProfileData(source);
 };
 
-shouldPersistOwnProfileFromForm = function() {
-  return false;
-};
+// Profile saving to real Supabase is enabled — the original
+// shouldPersistOwnProfileFromForm() logic handles when to save.
+// shouldPersistOwnProfileFromForm = function() { return false; };
 
-saveUserOwnProfile = async function() {
-  return null;
-};
+// Own-profile saving to real Supabase is enabled — the original
+// saveUserOwnProfile() persists to the user_settings table.
+// saveUserOwnProfile = async function() { return null; };
 
 ensureHomeDashboardState = function() {
   renderHomeExplorePanel();
