@@ -1,123 +1,54 @@
 'use strict';
 
 /* ─────────────────────────────────────────────────────────────
-   LOCAL AUTH + STORAGE LAYER
-   Personal Year app now runs without a backend service.
+   REAL SUPABASE AUTH + DATABASE LAYER
+   Replaces the local-only mock client with real Supabase.
+   The `sb` global keeps the same interface app-shell.js expects.
    ───────────────────────────────────────────────────────────── */
 
 const AUTH_DISABLED = false;
 
-const LOCAL_KEYS = {
-  users: 'vi-local-users',
-  session: 'vi-local-auth-session',
-  userSettingsPrefix: 'vi-user-settings:',
-  savedProfilesPrefix: 'vi-saved-profiles:'
-};
+/* ── Supabase config ──────────────────────────────────────── */
+const SUPABASE_URL  = 'https://dkcpvzwkdvicebbskeuy.supabase.co';
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRrY3B2endrZHZpY2ViYnNrZXV5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI2NjEyMzEsImV4cCI6MjA4ODIzNzIzMX0.Lr_3GymSwc8SpUSDiWwvEwKqOSeJp34RcMWtbgd_3iw';
 
-const authListeners = new Set();
+/* ── Initialise real Supabase client ─────────────────────── */
+if (typeof supabase === 'undefined' || !supabase.createClient) {
+  throw new Error('Supabase JS SDK not loaded. Add the CDN script before auth-system.js');
+}
+const sb = window.sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
 
-let currentUser = null;
-let userSettings = null;
+/* ── Shared state (same globals app-shell.js reads/writes) ─ */
+let currentUser   = null;
+let userSettings  = null;
 let savedProfiles = [];
 
+/* ── Local-cache keys (for fast startup / offline fallback) ─ */
+const CACHE_KEYS = {
+  userSettings:  'vi-cache-user-settings',
+  savedProfiles: 'vi-cache-saved-profiles',
+  ownProfile:    'vi-cache-own-profile',
+  guestEmail:    'vi-guest-email-used'
+};
+
+/* ── Helpers ──────────────────────────────────────────────── */
 function loadJson(key, fallback) {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : fallback;
-  } catch {
-    return fallback;
-  }
+  try { const r = localStorage.getItem(key); return r ? JSON.parse(r) : fallback; }
+  catch { return fallback; }
 }
-
 function saveJson(key, value) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {}
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
 }
-
 function normalizeEmail(email) {
   return String(email || '').trim().toLowerCase();
-}
-
-function createId() {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
-  }
-  return `user_${Date.now()}_${Math.random().toString(16).slice(2)}`;
-}
-
-function getUsersStore() {
-  const users = loadJson(LOCAL_KEYS.users, []);
-  return Array.isArray(users) ? users : [];
-}
-
-function saveUsersStore(users) {
-  saveJson(LOCAL_KEYS.users, Array.isArray(users) ? users : []);
-}
-
-function getStoredSession() {
-  const session = loadJson(LOCAL_KEYS.session, null);
-  if (!session?.user?.id) return null;
-  return session;
-}
-
-function persistSession(user) {
-  if (!user) {
-    try { localStorage.removeItem(LOCAL_KEYS.session); } catch {}
-    return null;
-  }
-  const session = { user };
-  saveJson(LOCAL_KEYS.session, session);
-  return session;
-}
-
-function emitAuthStateChange(event, session) {
-  for (const listener of authListeners) {
-    try {
-      listener(event, session);
-    } catch (error) {
-      console.warn('[auth-state] listener failed:', error);
-    }
-  }
-}
-
-function buildSession(user) {
-  return user ? { user, access_token: `local-${user.id}` } : null;
-}
-
-function getCurrentSession() {
-  return buildSession(currentUser || getStoredSession()?.user || null);
-}
-
-function getUserMetadataValue(key) {
-  return String(currentUser?.user_metadata?.[key] || '').trim();
-}
-
-function getCurrentUserPreferredName() {
-  return (
-    String(userSettings?.own_first_name || '').trim() ||
-    getUserMetadataValue('first_name') ||
-    String(currentUser?.email || '').split('@')[0] ||
-    'Account'
-  );
-}
-
-window.getCurrentUserPreferredName = getCurrentUserPreferredName;
-
-function isUnlocked() {
-  return true;
 }
 
 function withTimeout(promise, ms, label = 'Request') {
   let timer = null;
   const timeout = new Promise((_, reject) => {
-    timer = setTimeout(() => {
-      reject(new Error(`${label} timed out.`));
-    }, ms);
+    timer = setTimeout(() => reject(new Error(`${label} timed out.`)), ms);
   });
-  return Promise.race([promise, timeout]).finally(() => {
-    if (timer) clearTimeout(timer);
-  });
+  return Promise.race([promise, timeout]).finally(() => { if (timer) clearTimeout(timer); });
 }
 
 function showToast(msg, type = 'success') {
@@ -130,419 +61,444 @@ function showToast(msg, type = 'success') {
   setTimeout(() => t.remove(), 3300);
 }
 
-function getUserSettingsKey() {
-  return currentUser ? `${LOCAL_KEYS.userSettingsPrefix}${currentUser.id}` : null;
-}
-
-function getSavedProfilesStorageKey() {
-  return currentUser ? `${LOCAL_KEYS.savedProfilesPrefix}${currentUser.id}` : null;
-}
-
+/* ── Own-profile local cache (fast restore before DB arrives) */
 function getOwnProfileStorageKey() {
-  return currentUser ? `vi-own-profile:${currentUser.id}` : null;
+  return currentUser ? `${CACHE_KEYS.ownProfile}:${currentUser.id}` : null;
 }
-
 function persistOwnProfileSnapshot(profile) {
   const key = getOwnProfileStorageKey();
-  if (!key) return;
-  try {
-    localStorage.setItem(key, JSON.stringify(profile));
-  } catch {}
+  if (key) saveJson(key, profile);
 }
-
 function getOwnProfileSnapshot() {
   const key = getOwnProfileStorageKey();
   if (!key) return null;
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
+  return loadJson(key, null);
 }
 
+/* ── Saved-profiles local cache ────────────────────────────── */
+function getSavedProfilesStorageKey() {
+  return currentUser ? `${CACHE_KEYS.savedProfiles}:${currentUser.id}` : null;
+}
 function persistSavedProfilesSnapshot() {
   const key = getSavedProfilesStorageKey();
-  if (!key) return;
-  try {
-    localStorage.setItem(key, JSON.stringify(savedProfiles || []));
-  } catch {}
+  if (key) saveJson(key, savedProfiles || []);
 }
-
 function getSavedProfilesSnapshot() {
   const key = getSavedProfilesStorageKey();
   if (!key) return [];
-  try {
-    const raw = localStorage.getItem(key);
-    const data = raw ? JSON.parse(raw) : [];
-    return Array.isArray(data) ? data : [];
-  } catch {
-    return [];
-  }
-}
-
-function readSavedProfiles() {
-  const key = getSavedProfilesStorageKey();
-  if (!key) return [];
-  const data = getSavedProfilesSnapshot();
+  const data = loadJson(key, []);
   return Array.isArray(data) ? data : [];
 }
 
-function writeSavedProfiles(nextProfiles) {
-  savedProfiles = Array.isArray(nextProfiles) ? nextProfiles : [];
-  persistSavedProfilesSnapshot();
-  if (typeof renderSavedProfiles === 'function') renderSavedProfiles();
+/* ── Current user name helper ────────────────────────────── */
+function getUserMetadataValue(key) {
+  return String(currentUser?.user_metadata?.[key] || '').trim();
 }
 
-function readUserSettings() {
-  const key = getUserSettingsKey();
-  if (!key) return null;
-  const data = loadJson(key, null);
-  return data && typeof data === 'object' ? data : null;
+function getCurrentUserPreferredName() {
+  return (
+    String(userSettings?.own_first_name || '').trim() ||
+    getUserMetadataValue('first_name') ||
+    String(currentUser?.email || '').split('@')[0] ||
+    'Account'
+  );
 }
+window.getCurrentUserPreferredName = getCurrentUserPreferredName;
 
-function writeUserSettings(nextSettings) {
-  const key = getUserSettingsKey();
-  if (!key) return;
-  saveJson(key, nextSettings);
-}
+function isUnlocked() { return true; }
 
-function loadUserSettings() {
-  if (!currentUser) {
-    userSettings = null;
-    return;
+/* ─────────────────────────────────────────────────────────────
+   LOAD USER SETTINGS from Supabase DB
+   Falls back to localStorage cache on error.
+   ───────────────────────────────────────────────────────────── */
+async function loadUserSettings() {
+  if (!currentUser) { userSettings = null; return; }
+
+  // 1. Restore from cache instantly
+  const cacheKey = `${CACHE_KEYS.userSettings}:${currentUser.id}`;
+  const cached = loadJson(cacheKey, null);
+  if (cached) userSettings = cached;
+
+  // 2. Fetch from DB
+  try {
+    const { data, error } = await withTimeout(
+      sb.from('user_settings').select('*').eq('id', currentUser.id).single(),
+      8000, 'Loading settings'
+    );
+    if (error && error.code !== 'PGRST116') {
+      // PGRST116 = "no rows found" — that's fine for new users
+      console.warn('[loadUserSettings] DB error:', error.message);
+    }
+    if (data) {
+      userSettings = { ...data, is_unlocked: true };
+      saveJson(cacheKey, userSettings);
+    } else if (!cached) {
+      // New user — seed defaults
+      const metaFirst = getUserMetadataValue('first_name');
+      const metaLast  = getUserMetadataValue('last_name');
+      userSettings = {
+        id:              currentUser.id,
+        email:           currentUser.email || '',
+        is_unlocked:     true,
+        own_first_name:  metaFirst,
+        own_middle_name: '',
+        own_last_name:   metaLast,
+        own_dob:         '',
+        own_email:       currentUser.email || ''
+      };
+      saveJson(cacheKey, userSettings);
+    }
+  } catch (e) {
+    console.warn('[loadUserSettings] Failed, using cache:', e.message);
+    if (!userSettings) {
+      userSettings = {
+        id: currentUser.id,
+        email: currentUser.email || '',
+        is_unlocked: true,
+        own_first_name: getUserMetadataValue('first_name'),
+        own_middle_name: '',
+        own_last_name: getUserMetadataValue('last_name'),
+        own_dob: '',
+        own_email: currentUser.email || ''
+      };
+    }
   }
-
-  const metadataFirst = getUserMetadataValue('first_name');
-  const metadataLast = getUserMetadataValue('last_name');
-  const existing = readUserSettings();
-
-  if (existing) {
-    userSettings = {
-      ...existing,
-      is_unlocked: true,
-      own_first_name: existing.own_first_name || metadataFirst || '',
-      own_last_name: existing.own_last_name || metadataLast || '',
-      own_email: existing.own_email || currentUser.email || ''
-    };
-  } else {
-    userSettings = {
-      id: currentUser.id,
-      email: currentUser.email || '',
-      is_unlocked: true,
-      own_first_name: metadataFirst || '',
-      own_middle_name: '',
-      own_last_name: metadataLast || '',
-      own_dob: '',
-      own_email: currentUser.email || ''
-    };
-    writeUserSettings(userSettings);
-  }
 }
 
-function loadSavedProfiles() {
+/* ─────────────────────────────────────────────────────────────
+   LOAD SAVED PROFILES from Supabase DB
+   ───────────────────────────────────────────────────────────── */
+async function loadSavedProfiles() {
   if (!currentUser) {
     savedProfiles = [];
-    renderSavedProfiles();
+    if (typeof renderSavedProfiles === 'function') renderSavedProfiles();
     return;
   }
-  savedProfiles = readSavedProfiles();
-  renderSavedProfiles();
+
+  // 1. Restore from cache instantly
+  const cached = getSavedProfilesSnapshot();
+  if (cached.length > 0) {
+    savedProfiles = cached;
+    if (typeof renderSavedProfiles === 'function') renderSavedProfiles();
+  }
+
+  // 2. Fetch from DB
+  try {
+    const { data, error } = await withTimeout(
+      sb.from('saved_profiles')
+        .select('*')
+        .eq('user_id', currentUser.id)
+        .order('created_at', { ascending: false }),
+      10000, 'Loading profiles'
+    );
+    if (error) {
+      console.warn('[loadSavedProfiles] DB error:', error.message);
+      return;
+    }
+    savedProfiles = data || [];
+    persistSavedProfilesSnapshot();
+    if (typeof renderSavedProfiles === 'function') renderSavedProfiles();
+  } catch (e) {
+    console.warn('[loadSavedProfiles] Failed, using cache:', e.message);
+  }
 }
 
+/* ─────────────────────────────────────────────────────────────
+   SET CURRENT USER — central state update
+   ───────────────────────────────────────────────────────────── */
 function setCurrentUser(user) {
   currentUser = user || null;
   if (currentUser) {
-    persistSession(currentUser);
+    // Kick off async loads; callers wait via polling (app-shell.js does this)
     loadUserSettings();
     loadSavedProfiles();
   } else {
-    persistSession(null);
-    userSettings = null;
+    userSettings  = null;
     savedProfiles = [];
-    renderSavedProfiles();
+    if (typeof renderSavedProfiles === 'function') renderSavedProfiles();
   }
   updateHeaderAuthUI();
   updatePaywall();
-  emitAuthStateChange(currentUser ? 'SIGNED_IN' : 'SIGNED_OUT', buildSession(currentUser));
 }
 
-function findUserByEmail(email) {
-  const normalized = normalizeEmail(email);
-  return getUsersStore().find((user) => normalizeEmail(user.email) === normalized) || null;
-}
-
-function upsertUserRecord(record) {
-  const users = getUsersStore();
-  const idx = users.findIndex((user) => user.id === record.id);
-  if (idx >= 0) users[idx] = record;
-  else users.unshift(record);
-  saveUsersStore(users);
-}
-
-function createTableResponse(data = null, error = null) {
-  return { data, error };
-}
-
-function applyFilters(records, filters) {
-  return filters.reduce((acc, { field, value }) => acc.filter((row) => row?.[field] === value), records);
-}
-
-function cloneRecord(record) {
-  return JSON.parse(JSON.stringify(record));
-}
-
-function getTableStore(table) {
-  if (table === 'user_settings') {
-    return loadJson(`${table}`, []);
-  }
-  if (table === 'saved_profiles') {
-    return loadJson(`${table}`, []);
-  }
-  return loadJson(`vi-table:${table}`, []);
-}
-
-function saveTableStore(table, records) {
-  const key = table === 'user_settings' || table === 'saved_profiles' ? table : `vi-table:${table}`;
-  saveJson(key, records);
-}
-
-function createLocalQuery(table) {
-  const state = {
-    table,
-    mode: 'select',
-    filters: [],
-    orderBy: null,
-    wantSingle: false,
-    payload: null,
-    conflict: null
-  };
-
-  const query = {
-    select() {
-      state.mode = 'select';
-      return query;
-    },
-    insert(payload) {
-      state.mode = 'insert';
-      state.payload = payload;
-      return query;
-    },
-    upsert(payload, options = {}) {
-      state.mode = 'upsert';
-      state.payload = payload;
-      state.conflict = options?.onConflict || null;
-      return query;
-    },
-    delete() {
-      state.mode = 'delete';
-      return query;
-    },
-    eq(field, value) {
-      state.filters.push({ field, value });
-      return query;
-    },
-    order(field, options = {}) {
-      state.orderBy = { field, ascending: options?.ascending !== false };
-      return query;
-    },
-    single() {
-      state.wantSingle = true;
-      return query;
-    },
-    then(resolve, reject) {
-      executeLocalQuery(state).then(resolve, reject);
-    }
-  };
-
-  return query;
-}
-
-async function executeLocalQuery(state) {
-  try {
-    const records = getTableStore(state.table).map(cloneRecord);
-    let working = applyFilters(records, state.filters);
-
-    if (state.mode === 'select') {
-      if (state.orderBy) {
-        const { field, ascending } = state.orderBy;
-        working.sort((a, b) => {
-          const av = a?.[field];
-          const bv = b?.[field];
-          if (av === bv) return 0;
-          if (av == null) return ascending ? 1 : -1;
-          if (bv == null) return ascending ? -1 : 1;
-          return String(av).localeCompare(String(bv)) * (ascending ? 1 : -1);
-        });
-      }
-      const data = state.wantSingle ? (working[0] || null) : working;
-      return createTableResponse(data, state.wantSingle && !data ? new Error('No rows found') : null);
-    }
-
-    if (state.mode === 'insert') {
-      const incoming = Array.isArray(state.payload) ? state.payload : [state.payload];
-      const nextRecords = records.slice();
-      const inserted = incoming.map((row) => {
-        const next = { ...row };
-        if (!next.id) next.id = createId();
-        if (!next.created_at) next.created_at = new Date().toISOString();
-        nextRecords.unshift(next);
-        return cloneRecord(next);
-      });
-      saveTableStore(state.table, nextRecords);
-      return createTableResponse(state.wantSingle ? inserted[0] : inserted, null);
-    }
-
-    if (state.mode === 'upsert') {
-      const incoming = Array.isArray(state.payload) ? state.payload : [state.payload];
-      const nextRecords = records.slice();
-      const conflictField = state.conflict || 'id';
-      const upserted = incoming.map((row) => {
-        const next = { ...row };
-        if (!next.id) next.id = createId();
-        const idx = nextRecords.findIndex((item) => item?.[conflictField] === next?.[conflictField]);
-        if (idx >= 0) nextRecords[idx] = { ...nextRecords[idx], ...next };
-        else nextRecords.unshift(next);
-        return cloneRecord(next);
-      });
-      saveTableStore(state.table, nextRecords);
-      return createTableResponse(state.wantSingle ? upserted[0] : upserted, null);
-    }
-
-    if (state.mode === 'delete') {
-      const remaining = records.filter((row) => !applyFilters([row], state.filters).length);
-      saveTableStore(state.table, remaining);
-      return createTableResponse([], null);
-    }
-
-    return createTableResponse(null, null);
-  } catch (error) {
-    return createTableResponse(null, error);
-  }
-}
-
-function createLocalAppClient() {
-  const auth = {
-    async getSession() {
-      const session = getCurrentSession();
-      return { data: { session }, error: null };
-    },
-    onAuthStateChange(callback) {
-      if (typeof callback === 'function') {
-        authListeners.add(callback);
-        queueMicrotask(() => callback('INITIAL_SESSION', getCurrentSession()));
-      }
-      return {
-        data: {
-          subscription: {
-            unsubscribe() {
-              if (typeof callback === 'function') authListeners.delete(callback);
-            }
-          }
-        }
-      };
-    },
-    async signUp({ email, password, options = {} }) {
-      const normalized = normalizeEmail(email);
-      if (!normalized || !password) throw new Error('Please enter an email and password.');
-      if (findUserByEmail(normalized)) throw new Error('An account already exists for that email.');
-
-      const user = {
-        id: createId(),
-        email: normalized,
-        password: String(password),
-        user_metadata: {
-          first_name: String(options?.data?.first_name || '').trim(),
-          last_name: String(options?.data?.last_name || '').trim()
-        }
-      };
-      const users = getUsersStore();
-      users.unshift(user);
-      saveUsersStore(users);
-      setCurrentUser(user);
-      return { data: { user, session: buildSession(user) }, error: null };
-    },
-    async signInWithPassword({ email, password }) {
-      const user = findUserByEmail(email);
-      if (!user || String(user.password || '') !== String(password || '')) {
-        throw new Error('Invalid email or password.');
-      }
-      setCurrentUser(user);
-      return { data: { user, session: buildSession(user) }, error: null };
-    },
-    async signOut() {
-      setCurrentUser(null);
-      return { data: null, error: null };
-    }
-  };
-
-  return {
-    auth,
-    from(table) {
-      return createLocalQuery(table);
-    }
-  };
-}
-
-const sb = window.sb = createLocalAppClient();
-
+/* ─────────────────────────────────────────────────────────────
+   AUTH WRAPPERS — same signatures as before
+   ───────────────────────────────────────────────────────────── */
 async function signUp(email, password, profile = {}) {
   const firstName = String(profile.firstName || '').trim();
-  const lastName = String(profile.lastName || '').trim();
+  const lastName  = String(profile.lastName  || '').trim();
   const { data, error } = await sb.auth.signUp({
     email,
     password,
     options: { data: { first_name: firstName, last_name: lastName } }
   });
   if (error) throw error;
+
+  // If email confirmation is required, data.session will be null
+  if (!data.session) {
+    throw new Error('Check your email to confirm your account, then sign in.');
+  }
+
+  // Session exists → user is logged in
+  // onAuthStateChange will fire and call setCurrentUser
   return data;
 }
 
 async function signIn(email, password) {
   const { data, error } = await sb.auth.signInWithPassword({ email, password });
   if (error) throw error;
+  // onAuthStateChange will fire and call setCurrentUser
   return data;
 }
 
 async function signOut() {
   const { error } = await sb.auth.signOut();
   if (error) throw error;
+  setCurrentUser(null);
   updateHeaderAuthUI();
   closeSidebar();
   showToast('Logged out ✦');
 }
-
 window.signOut = signOut;
 
+/* ─────────────────────────────────────────────────────────────
+   DELETE A SAVED PROFILE
+   ───────────────────────────────────────────────────────────── */
 async function deleteProfile(id) {
   if (!currentUser) return;
-  savedProfiles = (savedProfiles || []).filter((profile) => profile.id !== id);
-  saveTableStore('saved_profiles', savedProfiles);
+  // Optimistic local removal
+  savedProfiles = (savedProfiles || []).filter(p => p.id !== id);
   persistSavedProfilesSnapshot();
   if (typeof renderProfilesPanel === 'function') renderProfilesPanel();
   showToast('Profile removed ✦');
+
+  // Delete from DB
+  try {
+    const { error } = await sb.from('saved_profiles').delete().eq('id', id).eq('user_id', currentUser.id);
+    if (error) console.error('[deleteProfile] DB error:', error.message);
+  } catch (e) {
+    console.error('[deleteProfile] Failed:', e.message);
+  }
 }
 
+/* ─────────────────────────────────────────────────────────────
+   LOAD SAVED PROFILE INTO FORM
+   ───────────────────────────────────────────────────────────── */
 function loadSavedProfileIntoForm(profile) {
-  const fnEl = document.getElementById('firstName');
-  const mnEl = document.getElementById('middleName');
-  const lnEl = document.getElementById('lastName');
+  const fnEl  = document.getElementById('firstName');
+  const mnEl  = document.getElementById('middleName');
+  const lnEl  = document.getElementById('lastName');
   const dobEl = document.getElementById('dob');
-  const emEl = document.getElementById('email');
+  const emEl  = document.getElementById('email');
 
-  if (fnEl) fnEl.value = profile.first_name || '';
-  if (mnEl) mnEl.value = profile.middle_name || '.';
-  if (lnEl) lnEl.value = profile.last_name || '';
-  if (dobEl) dobEl.value = profile.dob || '';
-  if (emEl) emEl.value = currentUser?.email || '';
+  if (fnEl)  fnEl.value = profile.first_name  || '';
+  if (mnEl)  mnEl.value = profile.middle_name  || '.';
+  if (lnEl)  lnEl.value = profile.last_name   || '';
+  if (dobEl) dobEl.value = profile.dob         || '';
+  if (emEl)  emEl.value = currentUser?.email   || '';
 
   if (typeof setLookupMode === 'function') setLookupMode('saved_profile');
 }
 
+/* ─────────────────────────────────────────────────────────────
+   WRITE USER SETTINGS (local cache helper for app-shell.js)
+   ───────────────────────────────────────────────────────────── */
+function readUserSettings() {
+  return userSettings;
+}
+function writeUserSettings(next) {
+  userSettings = next;
+  if (currentUser) {
+    const cacheKey = `${CACHE_KEYS.userSettings}:${currentUser.id}`;
+    saveJson(cacheKey, userSettings);
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   SAVED-PROFILES READ/WRITE (for local cache)
+   ───────────────────────────────────────────────────────────── */
+function readSavedProfiles() {
+  return Array.isArray(savedProfiles) ? savedProfiles : [];
+}
+function writeSavedProfiles(nextProfiles) {
+  savedProfiles = Array.isArray(nextProfiles) ? nextProfiles : [];
+  persistSavedProfilesSnapshot();
+  if (typeof renderSavedProfiles === 'function') renderSavedProfiles();
+}
+
+function renderLocalProfilesIntoStore(records) {
+  savedProfiles = Array.isArray(records) ? records : [];
+  persistSavedProfilesSnapshot();
+  if (typeof renderSavedProfiles === 'function') renderSavedProfiles();
+}
+
+/* ─────────────────────────────────────────────────────────────
+   GUEST MODE helpers
+   ───────────────────────────────────────────────────────────── */
 function getPreferredMode() {
   return currentUser ? 'home' : 'guest';
 }
 
+/* ─────────────────────────────────────────────────────────────
+   GUEST EMAIL CAPTURE — one free yearly reading per email/year
+   ───────────────────────────────────────────────────────────── */
+const GUEST_STORAGE_KEY = 'vi-guest-email-used';
+
+function hasGuestUsedFreeReading() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(GUEST_STORAGE_KEY) || '{}');
+    const currentYear = new Date().getFullYear();
+    return stored.year === currentYear && !!stored.email;
+  } catch { return false; }
+}
+
+function getGuestEmail() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(GUEST_STORAGE_KEY) || '{}');
+    return stored.email || null;
+  } catch { return null; }
+}
+
+function markGuestReadingUsed(email) {
+  try {
+    localStorage.setItem(GUEST_STORAGE_KEY, JSON.stringify({
+      email: normalizeEmail(email),
+      year:  new Date().getFullYear(),
+      ts:    Date.now()
+    }));
+  } catch {}
+}
+
+async function saveGuestEmail(email, readingType = 'yearly') {
+  const normalized = normalizeEmail(email);
+  if (!normalized) return false;
+
+  markGuestReadingUsed(normalized);
+
+  // Store in DB for email campaign
+  try {
+    await sb.from('guest_emails').insert({
+      email:        normalized,
+      reading_type: readingType
+    });
+  } catch (e) {
+    // Table may not exist yet — that's OK, we still captured locally
+    console.warn('[saveGuestEmail] DB insert failed:', e.message);
+  }
+  return true;
+}
+
+function showGuestEmailModal(onComplete) {
+  // If already captured this year, skip
+  if (hasGuestUsedFreeReading()) {
+    if (onComplete) onComplete();
+    return;
+  }
+
+  // Remove any existing modal
+  document.getElementById('guest-email-overlay')?.remove();
+
+  const overlay = document.createElement('div');
+  overlay.id = 'guest-email-overlay';
+  overlay.className = 'auth-overlay visible';
+  overlay.style.cssText = 'display:flex;position:fixed;inset:0;z-index:10000;align-items:center;justify-content:center;background:rgba(0,0,0,0.7);backdrop-filter:blur(6px);';
+  overlay.innerHTML = `
+    <div class="auth-card" style="max-width:420px;width:90%;padding:32px 28px;border-radius:20px;background:var(--card-bg,#1a1a2e);border:1px solid var(--card-border,rgba(255,255,255,0.08));text-align:center;">
+      <div style="font-size:2.2rem;margin-bottom:8px;">✦</div>
+      <h2 style="font-size:1.25rem;font-weight:600;margin:0 0 8px;color:var(--text-primary,#fff);">Your Free Reading Awaits</h2>
+      <p style="font-size:0.92rem;color:var(--text-secondary,#aaa);margin:0 0 20px;line-height:1.5;">
+        Enter your email to unlock one free Yearly Cycle reading.<br>
+        <span style="font-size:0.82rem;opacity:0.7;">We'll send you occasional vibrational insights — unsubscribe anytime.</span>
+      </p>
+      <form id="guest-email-form" autocomplete="on" style="display:flex;flex-direction:column;gap:12px;">
+        <input id="guest-email-input" type="email" name="email" required autocomplete="email"
+          placeholder="your@email.com"
+          style="width:100%;padding:12px 16px;border-radius:12px;border:1px solid var(--card-border,rgba(255,255,255,0.12));background:var(--input-bg,rgba(255,255,255,0.06));color:var(--text-primary,#fff);font-size:1rem;outline:none;box-sizing:border-box;" />
+        <button id="guest-email-submit" type="submit"
+          style="width:100%;padding:12px;border-radius:12px;border:none;background:var(--accent,#7c5cbf);color:#fff;font-size:1rem;font-weight:600;cursor:pointer;transition:opacity 0.2s;">
+          Unlock My Reading ✦
+        </button>
+        <div id="guest-email-error" style="color:#ff6b6b;font-size:0.85rem;min-height:1.2em;"></div>
+      </form>
+      <button onclick="document.getElementById('guest-email-overlay')?.remove()"
+        style="margin-top:12px;background:none;border:none;color:var(--text-secondary,#aaa);font-size:0.82rem;cursor:pointer;text-decoration:underline;">
+        No thanks, maybe later
+      </button>
+      <div style="margin-top:16px;border-top:1px solid var(--card-border,rgba(255,255,255,0.08));padding-top:14px;">
+        <p style="font-size:0.85rem;color:var(--text-secondary,#aaa);margin:0 0 8px;">Want unlimited readings + saved profiles?</p>
+        <button onclick="document.getElementById('guest-email-overlay')?.remove(); if(typeof showAuthModal==='function') showAuthModal('register');"
+          style="background:none;border:1px solid var(--accent,#7c5cbf);color:var(--accent,#7c5cbf);padding:8px 20px;border-radius:10px;font-size:0.88rem;cursor:pointer;font-weight:500;">
+          Create Free Account
+        </button>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(overlay);
+
+  // Focus the email input
+  setTimeout(() => document.getElementById('guest-email-input')?.focus(), 100);
+
+  // Close on backdrop click
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) overlay.remove();
+  });
+
+  // Form submission
+  document.getElementById('guest-email-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input  = document.getElementById('guest-email-input');
+    const btn    = document.getElementById('guest-email-submit');
+    const errEl  = document.getElementById('guest-email-error');
+    const email  = (input?.value || '').trim();
+
+    if (!email || !email.includes('@') || !email.includes('.')) {
+      if (errEl) errEl.textContent = 'Please enter a valid email address.';
+      return;
+    }
+
+    if (btn) { btn.disabled = true; btn.textContent = 'Unlocking…'; }
+
+    try {
+      await saveGuestEmail(email, 'yearly');
+      overlay.remove();
+      showToast('Your free reading is ready! ✦');
+      if (onComplete) onComplete();
+    } catch (err) {
+      // Still grant access even if DB save failed
+      markGuestReadingUsed(email);
+      overlay.remove();
+      if (onComplete) onComplete();
+    }
+  });
+}
+
+/** Called by app-shell.js before showing results for a guest.
+ *  Returns true if the guest can proceed, false if blocked. */
+function guestCanViewReading() {
+  if (currentUser) return true;        // logged-in users always OK
+  return hasGuestUsedFreeReading();    // guest already gave email this year
+}
+
+/** Gate for guest readings — call before showing results.
+ *  Returns a promise that resolves when the user is cleared to see results. */
+function gateGuestReading() {
+  return new Promise((resolve) => {
+    if (currentUser) { resolve(true); return; }
+    if (hasGuestUsedFreeReading()) { resolve(true); return; }
+    showGuestEmailModal(() => resolve(true));
+  });
+}
+
+window.guestCanViewReading  = guestCanViewReading;
+window.gateGuestReading     = gateGuestReading;
+window.showGuestEmailModal  = showGuestEmailModal;
+window.hasGuestUsedFreeReading = hasGuestUsedFreeReading;
+window.getGuestEmail        = getGuestEmail;
+
+/* ─────────────────────────────────────────────────────────────
+   HEADER AUTH UI
+   ───────────────────────────────────────────────────────────── */
 function updateHeaderAuthUI() {
   const area = document.getElementById('header-auth-area');
   if (area) {
@@ -564,6 +520,9 @@ function renderSavedProfiles() {
   if (typeof renderProfilesPanel === 'function') renderProfilesPanel();
 }
 
+/* ─────────────────────────────────────────────────────────────
+   AUTH MODAL (login / register)
+   ───────────────────────────────────────────────────────────── */
 function showAuthModal(tab = 'login') {
   const overlay = document.getElementById('auth-overlay');
   if (!overlay) return;
@@ -581,10 +540,10 @@ function closeAuthModal() {
 }
 
 function switchAuthTab(tab) {
-  document.querySelectorAll('.auth-tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === tab));
-  const loginForm = document.getElementById('auth-login-form');
+  document.querySelectorAll('.auth-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  const loginForm    = document.getElementById('auth-login-form');
   const registerForm = document.getElementById('auth-register-form');
-  if (loginForm) loginForm.style.display = tab === 'login' ? 'block' : 'none';
+  if (loginForm)    loginForm.style.display    = tab === 'login'    ? 'block' : 'none';
   if (registerForm) registerForm.style.display = tab === 'register' ? 'block' : 'none';
   clearAuthMessages();
   setTimeout(focusActiveAuthInput, 0);
@@ -592,33 +551,21 @@ function switchAuthTab(tab) {
 
 function clearAuthMessages() {
   const err = document.getElementById('auth-error');
-  const ok = document.getElementById('auth-success');
+  const ok  = document.getElementById('auth-success');
   if (err) err.textContent = '';
-  if (ok) ok.textContent = '';
+  if (ok)  ok.textContent  = '';
 }
-
-function showAuthError(message) {
-  const err = document.getElementById('auth-error');
-  if (err) err.textContent = message;
-}
-
-function showAuthSuccess(message) {
-  const ok = document.getElementById('auth-success');
-  if (ok) ok.textContent = message;
-}
-
+function showAuthError(msg)   { const el = document.getElementById('auth-error');   if (el) el.textContent = msg; }
+function showAuthSuccess(msg) { const el = document.getElementById('auth-success'); if (el) el.textContent = msg; }
 function focusActiveAuthInput() {}
 
 async function handleLogin(e) {
   e.preventDefault();
   clearAuthMessages();
-  const email = document.getElementById('login-email')?.value.trim() || '';
+  const email    = document.getElementById('login-email')?.value.trim() || '';
   const password = document.getElementById('login-password')?.value || '';
-  const btn = document.getElementById('login-submit-btn');
-  if (!email || !password) {
-    showAuthError('Please fill in all fields.');
-    return;
-  }
+  const btn      = document.getElementById('login-submit-btn');
+  if (!email || !password) { showAuthError('Please fill in all fields.'); return; }
   if (btn) { btn.disabled = true; btn.textContent = 'Signing in…'; }
   try {
     await signIn(email, password);
@@ -635,26 +582,28 @@ async function handleRegister(e) {
   e.preventDefault();
   clearAuthMessages();
   const firstName = document.getElementById('register-first-name')?.value.trim() || '';
-  const lastName = document.getElementById('register-last-name')?.value.trim() || '';
-  const email = document.getElementById('register-email')?.value.trim() || '';
-  const password = document.getElementById('register-password')?.value || '';
-  const confirm = document.getElementById('register-confirm-password')?.value || '';
-  const btn = document.getElementById('register-submit-btn');
-  if (!email || !password || !confirm) {
-    showAuthError('Please fill in all required fields.');
-    return;
-  }
-  if (password !== confirm) {
-    showAuthError('Passwords do not match.');
-    return;
-  }
+  const lastName  = document.getElementById('register-last-name')?.value.trim()  || '';
+  const email     = document.getElementById('register-email')?.value.trim()      || '';
+  const password  = document.getElementById('register-password')?.value          || '';
+  const confirm   = document.getElementById('register-confirm-password')?.value  || '';
+  const btn       = document.getElementById('register-submit-btn');
+
+  if (!email || !password || !confirm) { showAuthError('Please fill in all required fields.'); return; }
+  if (password.length < 6)             { showAuthError('Password must be at least 6 characters.'); return; }
+  if (password !== confirm)            { showAuthError('Passwords do not match.'); return; }
+
   if (btn) { btn.disabled = true; btn.textContent = 'Creating account…'; }
   try {
     await signUp(email, password, { firstName, lastName });
     showToast(`Welcome, ${firstName || 'friend'}! ✦`);
     closeAuthModal();
   } catch (error) {
-    showAuthError(error.message || 'Could not create account.');
+    // Special handling for email confirmation
+    if (/confirm|check your email/i.test(error.message)) {
+      showAuthSuccess(error.message);
+    } else {
+      showAuthError(error.message || 'Could not create account.');
+    }
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = 'Create Account'; }
   }
@@ -662,21 +611,21 @@ async function handleRegister(e) {
 
 function updatePaywall() {}
 
+/* ─────────────────────────────────────────────────────────────
+   ACCOUNT SHEET
+   ───────────────────────────────────────────────────────────── */
 function openAccountSheet() {
-  if (!currentUser) {
-    showAuthModal('login');
-    return;
-  }
+  if (!currentUser) { showAuthModal('login'); return; }
   const overlay = document.getElementById('account-sheet-overlay');
   if (!overlay) return;
-  const name = getCurrentUserPreferredName();
+  const name    = getCurrentUserPreferredName();
   const initial = (name[0] || '?').toUpperCase();
   const asAvatar = document.getElementById('account-sheet-avatar');
-  const asName = document.getElementById('account-sheet-name');
-  const asEmail = document.getElementById('account-sheet-email');
+  const asName   = document.getElementById('account-sheet-name');
+  const asEmail  = document.getElementById('account-sheet-email');
   if (asAvatar) asAvatar.textContent = initial;
-  if (asName) asName.textContent = name;
-  if (asEmail) asEmail.textContent = currentUser.email;
+  if (asName)   asName.textContent   = name;
+  if (asEmail)  asEmail.textContent  = currentUser.email;
   overlay.classList.add('visible');
 }
 
@@ -686,56 +635,77 @@ function closeAccountSheet() {
 
 function updateHomeHeroHeader() {}
 
-function renderLocalProfilesIntoStore(records) {
-  savedProfiles = Array.isArray(records) ? records : [];
-  persistSavedProfilesSnapshot();
-  saveTableStore('saved_profiles', savedProfiles);
-  renderSavedProfiles();
+/* ─────────────────────────────────────────────────────────────
+   BOOTSTRAP — restore session via Supabase's built-in persistence
+   ───────────────────────────────────────────────────────────── */
+function bootstrapSession() {
+  // Supabase JS auto-restores session from localStorage.
+  // onAuthStateChange fires INITIAL_SESSION on load.
+  sb.auth.onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED') {
+      if (session?.user) {
+        currentUser = session.user;
+        loadUserSettings();
+        loadSavedProfiles();
+        updateHeaderAuthUI();
+        updatePaywall();
+      }
+    } else if (event === 'SIGNED_OUT') {
+      currentUser   = null;
+      userSettings  = null;
+      savedProfiles = [];
+      if (typeof renderSavedProfiles === 'function') renderSavedProfiles();
+      updateHeaderAuthUI();
+      updatePaywall();
+    }
+  });
+
+  // Also do a sync check for immediate UI
+  sb.auth.getSession().then(({ data }) => {
+    if (data?.session?.user) {
+      currentUser = data.session.user;
+      updateHeaderAuthUI();
+    }
+  });
 }
 
-function bootstrapLocalSession() {
-  const session = getStoredSession();
-  currentUser = session?.user || null;
-  if (currentUser) {
-    loadUserSettings();
-    loadSavedProfiles();
-  }
-  updateHeaderAuthUI();
-}
+bootstrapSession();
 
-bootstrapLocalSession();
-
+/* ─────────────────────────────────────────────────────────────
+   EXPOSE GLOBALS — same interface app-shell.js expects
+   ───────────────────────────────────────────────────────────── */
 Object.defineProperty(window, 'currentUser', {
   get: () => currentUser,
-  set: (value) => { currentUser = value; }
+  set: (v) => { currentUser = v; }
 });
 Object.defineProperty(window, 'userSettings', {
   get: () => userSettings,
-  set: (value) => { userSettings = value; }
+  set: (v) => { userSettings = v; }
 });
 Object.defineProperty(window, 'savedProfiles', {
   get: () => savedProfiles,
-  set: (value) => { savedProfiles = Array.isArray(value) ? value : []; }
+  set: (v) => { savedProfiles = Array.isArray(v) ? v : []; }
 });
-window.loadUserSettings = loadUserSettings;
-window.loadSavedProfiles = loadSavedProfiles;
-window.persistOwnProfileSnapshot = persistOwnProfileSnapshot;
-window.getOwnProfileSnapshot = getOwnProfileSnapshot;
+
+window.loadUserSettings            = loadUserSettings;
+window.loadSavedProfiles           = loadSavedProfiles;
+window.persistOwnProfileSnapshot   = persistOwnProfileSnapshot;
+window.getOwnProfileSnapshot       = getOwnProfileSnapshot;
 window.persistSavedProfilesSnapshot = persistSavedProfilesSnapshot;
-window.getSavedProfilesSnapshot = getSavedProfilesSnapshot;
-window.getSavedProfilesStorageKey = getSavedProfilesStorageKey;
-window.getOwnProfileStorageKey = getOwnProfileStorageKey;
-window.updateHeaderAuthUI = updateHeaderAuthUI;
-window.updateSidebarDashboard = updateSidebarDashboard;
-window.renderSavedProfiles = renderSavedProfiles;
-window.showAuthModal = showAuthModal;
-window.closeAuthModal = closeAuthModal;
-window.switchAuthTab = switchAuthTab;
-window.handleLogin = handleLogin;
-window.handleRegister = handleRegister;
-window.updatePaywall = updatePaywall;
-window.openAccountSheet = openAccountSheet;
-window.closeAccountSheet = closeAccountSheet;
-window.deleteProfile = deleteProfile;
-window.loadSavedProfileIntoForm = loadSavedProfileIntoForm;
-window.getPreferredMode = getPreferredMode;
+window.getSavedProfilesSnapshot    = getSavedProfilesSnapshot;
+window.getSavedProfilesStorageKey  = getSavedProfilesStorageKey;
+window.getOwnProfileStorageKey     = getOwnProfileStorageKey;
+window.updateHeaderAuthUI          = updateHeaderAuthUI;
+window.updateSidebarDashboard      = updateSidebarDashboard;
+window.renderSavedProfiles         = renderSavedProfiles;
+window.showAuthModal               = showAuthModal;
+window.closeAuthModal              = closeAuthModal;
+window.switchAuthTab               = switchAuthTab;
+window.handleLogin                 = handleLogin;
+window.handleRegister              = handleRegister;
+window.updatePaywall               = updatePaywall;
+window.openAccountSheet            = openAccountSheet;
+window.closeAccountSheet           = closeAccountSheet;
+window.deleteProfile               = deleteProfile;
+window.loadSavedProfileIntoForm    = loadSavedProfileIntoForm;
+window.getPreferredMode            = getPreferredMode;
