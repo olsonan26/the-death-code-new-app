@@ -10,6 +10,36 @@
 
 const E = window.ChartEngine;
 
+/* ─────────────────────────────────────────────────────────
+   CHART FEATURE TOGGLES  (the "new stuff" the user can switch on/off)
+   Persisted in localStorage. All default ON.
+     power     → Power Number highlights (yellow cells + red boxes + letter pairs)
+     diagonal  → Diagonal reading slashes (PY[n] + ESS[n+1])
+     intensify → Intensifier amps (ESS sitting directly over PY)
+   When a feature is OFF we add a class (cr-no-power / cr-no-diagonal /
+   cr-no-intensify) to .cr-root and CSS neutralises that feature's styling.
+   ───────────────────────────────────────────────────────── */
+const CHART_SETTINGS_KEY = 'lettrologyChartSettings';
+function readChartSettings() {
+  const defaults = { power: true, diagonal: true, intensify: true };
+  try {
+    const raw = (typeof localStorage !== 'undefined') ? localStorage.getItem(CHART_SETTINGS_KEY) : null;
+    const s = raw ? JSON.parse(raw) : {};
+    return {
+      power:     s.power     !== false,
+      diagonal:  s.diagonal  !== false,
+      intensify: s.intensify !== false
+    };
+  } catch (e) { return defaults; }
+}
+function saveChartSetting(feature, isOn) {
+  try {
+    const s = JSON.parse(localStorage.getItem(CHART_SETTINGS_KEY) || '{}');
+    s[feature] = isOn;
+    localStorage.setItem(CHART_SETTINGS_KEY, JSON.stringify(s));
+  } catch (e) { /* ignore */ }
+}
+
 const MONTH_SHORT = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
 const MONTH_LONG = ['January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December'];
@@ -282,8 +312,9 @@ function renderYearlyChart(chartData, highlightAge, nameParts, forensicInfo = nu
     return `<td class="${colCls(d)}">${display}</td>`;
   }).join('');
 
-  // Letter rows (up to 3 name parts) — with adjacent-pair power detection
-  const maxParts = Math.min(nameParts.length, 3);
+  // Letter rows (ALL name parts) — with adjacent-pair power detection.
+  // (Previously capped at 3, which hid middle/extra names on longer full names.)
+  const maxParts = nameParts.length;
 
   // Pre-compute letter values per name part per age for cross-pair detection
   const letterVals = Array.from({ length: maxParts }, (_, pi) =>
@@ -881,6 +912,22 @@ function renderFullChart(fullName, birthDay, birthMonth, birthYear, forensicInfo
   const fInfoAttr = forensicInfo ? `data-forensic-info="${encodeURIComponent(JSON.stringify(forensicInfo))}"` : '';
   const isForensic = !!forensicInfo;
 
+  // Chart feature toggles — read saved prefs so the very first render respects them
+  const cs = readChartSettings();
+  const featureClasses = [
+    cs.power     ? '' : 'cr-no-power',
+    cs.diagonal  ? '' : 'cr-no-diagonal',
+    cs.intensify ? '' : 'cr-no-intensify'
+  ].filter(Boolean).join(' ');
+
+  const featureToggleBar = `
+  <div class="cr-feature-toggles" id="cr-feature-toggles" role="group" aria-label="Chart highlight toggles">
+    <span class="cr-ft-label">Highlights</span>
+    <button type="button" class="cr-ft-btn ${cs.power     ? 'on' : ''}" data-feature="power"     aria-pressed="${cs.power}">⚡ Power Numbers</button>
+    <button type="button" class="cr-ft-btn ${cs.diagonal  ? 'on' : ''}" data-feature="diagonal"  aria-pressed="${cs.diagonal}">╱ Diagonals</button>
+    <button type="button" class="cr-ft-btn ${cs.intensify ? 'on' : ''}" data-feature="intensify" aria-pressed="${cs.intensify}">▣ Intensifiers</button>
+  </div>`;
+
   // In-chart mode toggle (only shown when a forensicInfo was provided)
   const inChartToggle = isForensic ? `
   <div id="cr-mode-toggle-bar" style="display:flex; gap:0; border:1px solid rgba(255,255,255,0.15); border-radius:10px; overflow:hidden; max-width:380px; margin: 0 auto 16px;">
@@ -895,7 +942,7 @@ function renderFullChart(fullName, birthDay, birthMonth, birthYear, forensicInfo
   </div>` : '';
 
   return `
-  <div class="cr-root ${isForensic ? 'cr-forensic-mode' : ''}"
+  <div class="cr-root ${isForensic ? 'cr-forensic-mode' : ''} ${featureClasses}"
     data-birth-year="${birthYear}"
     data-birth-month="${birthMonth}"
     data-birth-day="${birthDay}"
@@ -924,6 +971,9 @@ function renderFullChart(fullName, birthDay, birthMonth, birthYear, forensicInfo
       </div>
 
       ${inChartToggle}
+
+      <!-- Chart highlight feature toggles -->
+      ${featureToggleBar}
 
       <!-- Yearly chart -->
       <div class="cr-section-title" style="margin-top:16px">Yearly Overview</div>
@@ -969,6 +1019,26 @@ function renderFullChart(fullName, birthDay, birthMonth, birthYear, forensicInfo
    ───────────────────────────────────────────────────────── */
 function wireChartInteractions(container) {
   attachTooltips(container);
+
+  // ── Chart highlight feature toggles (Power Numbers / Diagonals / Intensifiers) ──
+  // Toggling flips a cr-no-* class on .cr-root (CSS neutralises that feature) and
+  // persists the choice to localStorage. Wired before the slider guard so it
+  // always works, even on charts without a slider.
+  (function wireFeatureToggles() {
+    const rootEl = container.querySelector('.cr-root');
+    const bar = container.querySelector('#cr-feature-toggles');
+    if (!rootEl || !bar) return;
+    bar.querySelectorAll('.cr-ft-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const feature = btn.dataset.feature;            // power | diagonal | intensify
+        const nowHidden = rootEl.classList.toggle('cr-no-' + feature);
+        const isOn = !nowHidden;
+        btn.classList.toggle('on', isOn);
+        btn.setAttribute('aria-pressed', String(isOn));
+        saveChartSetting(feature, isOn);
+      });
+    });
+  })();
 
   const slider = container.querySelector('#cr-year-slider');
   if (!slider) return;

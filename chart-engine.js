@@ -24,6 +24,15 @@ function getLetterValue(ch) {
   return LETTER_VALUES[ch.toUpperCase()] || 0;
 }
 
+/* Full positional value: A=1, B=2, … Z=26.
+   Used for ESSENCE *sums* so the compound trail can reveal Power Numbers
+   (11/13/16) that the single-digit value would hide. The single-digit
+   getLetterValue is still used for how LONG a letter stays active (duration). */
+function getLetterPosition(ch) {
+  const code = ch.toUpperCase().charCodeAt(0);
+  return (code >= 65 && code <= 90) ? (code - 64) : 0;
+}
+
 const VOWELS = new Set(['A','E','I','O','U']);
 function isVowel(ch) { return VOWELS.has(ch.toUpperCase()); }
 
@@ -111,7 +120,9 @@ function buildEssenceRow(fullName, maxAge = 120) {
     let sum = 0;
     for (const cyc of cycles) {
       const letter = cyc[(age - 1) % cyc.length];
-      sum += getLetterValue(letter);
+      // Sum the FULL positional value (A=1..Z=26) so the compound trail can
+      // reveal Power Numbers. reduceToSingle still yields the same single digit.
+      sum += getLetterPosition(letter);
     }
     values.push(reduceToSingle(sum));
     compounds.push(compoundTrail(sum));
@@ -221,13 +232,19 @@ function buildHeaderData(fullName, birthDay, birthMonth, birthYear) {
     };
   });
 
+  const digitSum     = n => String(n).split('').reduce((a,d)=>a+parseInt(d,10),0);
   const monthReduced = reduceToSingle(birthMonth);
   const dayReduced   = reduceToSingle(birthDay);
-  const yearDigitSum = String(birthYear).split('').reduce((a,d)=>a+parseInt(d,10),0);
+  const yearDigitSum = digitSum(birthYear);
   const yearReduced  = reduceToSingle(yearDigitSum);
 
-  const birthdayRaw  = monthReduced + dayReduced + yearDigitSum;
-  const ugRaw        = totalSum + birthdayRaw;
+  // BIRTH FORCE = digit-sum of EVERY digit in the birth date (day + month + year),
+  // then reduced. (e.g. 21-8-2000 → 2+1+8+2+0+0+0 = 13 → 4)
+  const birthForceRaw = digitSum(birthDay) + digitSum(birthMonth) + digitSum(birthYear);
+  const birthdayRaw   = birthForceRaw;
+  // ULTIMATE GOAL = reduced Expression  +  reduced Birth Force.
+  // Reduce each side FIRST, then add (never add the raw sums together).
+  const ugRaw         = reduceToSingle(totalSum) + reduceToSingle(birthForceRaw);
 
   return {
     fullName,
@@ -257,30 +274,22 @@ function buildChartData(fullName, birthDay, birthMonth, birthYear, maxAge = 120)
     const essC  = essCompounds[age];
     const py    = calcPY(birthDay, birthMonth, year);
     const cy    = calcCY(year);
-    // Helper to extract active calculating value (if it's a power number, use it instead of single digit)
-    const getActive = (val, comp) => {
-      if (!comp) return val;
-      const parts = String(comp).split('/');
-      for (const p of parts.slice(0, -1)) {
-        if (p === '11' || p === '13' || p === '16' || p === '19') return parseInt(p);
-      }
-      return val;
-    };
 
-    const pyActive = getActive(py.value, py.compound);
+    // NOTE: chained sums (COM/PM/PME/MCOM) always use the plain single-digit
+    // reduced value of the previous step. Power Numbers (11/13/16) are detected
+    // and HIGHLIGHTED from the compound trails, but they are NEVER substituted
+    // back into the math (doing so double-counts and throws off every later row).
 
     const com   = age === 0
       ? { value: null, compound: '' }
-      : calcYearlyCOM(ess, pyActive);
+      : calcYearlyCOM(ess, py.value);
 
     // Monthly rows for this year
     const months = [];
     for (let m = 1; m <= 12; m++) {
-      const pm   = calcPM(pyActive, m);
-      const pmActive = getActive(pm.value, pm.compound);
-      const pme  = calcPME(ess, pmActive);
-      const pmeActive = getActive(pme.value, pme.compound);
-      const mcom = calcMCOM(pmeActive, pmActive);
+      const pm   = calcPM(py.value, m);
+      const pme  = calcPME(ess, pm.value);
+      const mcom = calcMCOM(pme.value, pm.value);
       months.push({
         monthNum: m,
         ess, essCompound: essC,
@@ -374,6 +383,7 @@ function buildPlanesData(fullName) {
 // ── Public API ────────────────────────────────────────────
 window.ChartEngine = {
   getLetterValue,
+  getLetterPosition,
   isVowel,
   reduceToSingle,
   compoundTrail,
