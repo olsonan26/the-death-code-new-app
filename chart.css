@@ -1097,3 +1097,78 @@ tr.cr-glow-pulse td.cr-forensic-target {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-4px); }
 }
+
+/* ══════════════════════════════════════════════════════
+   CHART FEATURE TOGGLES  ("new stuff" on/off switches)
+   ══════════════════════════════════════════════════════ */
+.cr-feature-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 4px auto 14px;
+  max-width: 520px;
+}
+.cr-ft-label {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.45);
+  font-weight: 700;
+  margin-right: 2px;
+}
+.cr-ft-btn {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.16);
+  background: rgba(255,255,255,0.04);
+  color: rgba(255,255,255,0.5);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  user-select: none;
+}
+.cr-ft-btn:hover { border-color: rgba(255,255,255,0.32); color: rgba(255,255,255,0.75); }
+/* ON state — amber, matches the chart's power-number accent */
+.cr-ft-btn.on {
+  background: rgba(252,231,80,0.14);
+  border-color: rgba(252,231,80,0.55);
+  color: #fce750;
+  box-shadow: 0 0 8px rgba(252,231,80,0.18);
+}
+.cr-ft-btn.on:hover { background: rgba(252,231,80,0.2); color: #fff4b0; }
+
+/* ── Feature OFF: neutralise that feature's styling on the whole chart ── */
+
+/* Power Numbers OFF: kill yellow cells, red boxes, vertical stacks, letter pairs */
+.cr-root.cr-no-power .cr-power-hl {
+  background: transparent !important;
+  color: inherit !important;
+  box-shadow: none !important;
+  font-weight: inherit !important;
+  padding: 0 !important;
+}
+.cr-root.cr-no-power .cr-ph::before,
+.cr-root.cr-no-power .cr-pv::after {
+  display: none !important;
+}
+.cr-root.cr-no-power .cr-letter-pn {
+  background: transparent !important;
+  color: inherit !important;
+  box-shadow: none !important;
+}
+
+/* Diagonals OFF: hide the forward-slash markers */
+.cr-root.cr-no-diagonal .cr-slash-cell::after,
+.cr-root.cr-no-diagonal .cr-slash-cell::before {
+  display: none !important;
+}
+
+/* Intensifiers OFF: remove the inset red amplifier boxes (ESS over PY) */
+.cr-root.cr-no-intensify .cr-amp-top,
+.cr-root.cr-no-intensify .cr-amp-mid,
+.cr-root.cr-no-intensify .cr-amp-bot {
+  box-shadow: none !important;
+}
