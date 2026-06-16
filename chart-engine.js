@@ -246,6 +246,30 @@ function buildHeaderData(fullName, birthDay, birthMonth, birthYear) {
   // Reduce each side FIRST, then add (never add the raw sums together).
   const ugRaw         = reduceToSingle(totalSum) + reduceToSingle(birthForceRaw);
 
+  // PERSONALITY = consonants only (= full total − vowels). The outer self.
+  const totalConsonantSum = totalSum - totalVowelSum;
+
+  // CALLED NAME = First + Last word only (NO middle names).
+  const firstW = wordReductions[0];
+  const lastW  = wordReductions.length > 1 ? wordReductions[wordReductions.length - 1] : null;
+  const calledNameSum   = firstW.total + (lastW ? lastW.total : 0);
+  // CALLED-NAME UG = reduced(Called-Name value) + reduced(Birth Force).
+  const calledNameUgRaw = reduceToSingle(calledNameSum) + reduceToSingle(birthForceRaw);
+
+  // FIRST LETTER / FIRST VOWEL of the first name — the key personality driver.
+  const firstNameLetters = parts[0].toUpperCase().replace(/[^A-Z]/g, '');
+  const firstLetter = firstNameLetters[0] || '';
+  let firstVowel = '';
+  for (const ch of firstNameLetters) { if (isVowel(ch)) { firstVowel = ch; break; } }
+
+  // KARMIC LESSONS / MISSING LETTERS = single-digit values 1–9 absent from the name.
+  const presentValues = new Set();
+  for (const ch of fullName.toUpperCase()) {
+    if (/[A-Z]/.test(ch)) presentValues.add(getLetterValue(ch));
+  }
+  const missingNumbers = [];
+  for (let n = 1; n <= 9; n++) { if (!presentValues.has(n)) missingNumbers.push(n); }
+
   return {
     fullName,
     overallVowelReduction: compoundTrail(totalVowelSum),
@@ -256,7 +280,20 @@ function buildHeaderData(fullName, birthDay, birthMonth, birthYear) {
     yearDigitSum,
     yearReduced,
     birthdayTrail: compoundTrail(birthdayRaw),
-    ugTrail: compoundTrail(ugRaw)
+    ugTrail: compoundTrail(ugRaw),
+    // ── New identity numbers ──
+    personalityValue: reduceToSingle(totalConsonantSum),
+    personalityTrail: compoundTrail(totalConsonantSum),
+    calledName: lastW ? `${firstW.word} ${lastW.word}` : firstW.word,
+    calledNameValue: reduceToSingle(calledNameSum),
+    calledNameTrail: compoundTrail(calledNameSum),
+    calledNameUgValue: reduceToSingle(calledNameUgRaw),
+    calledNameUgTrail: compoundTrail(calledNameUgRaw),
+    dayValue: dayReduced,
+    dayTrail: compoundTrail(birthDay),
+    firstLetter, firstLetterValue: firstLetter ? getLetterValue(firstLetter) : null,
+    firstVowel, firstVowelValue: firstVowel ? getLetterValue(firstVowel) : null,
+    missingNumbers
   };
 }
 
@@ -439,6 +476,52 @@ function calculatePinnaclesChallenges(birthDay, birthMonth, birthYear) {
   };
 }
 
+/* ─────────────────────────────────────────────────────────
+   DIAGONAL READING  (findDiagonalPatterns)
+   The chart is read diagonally, not just column-by-column.
+   Detects the 5 PDF patterns and returns each as
+   { type, startAge, endAge, power, meaning }.
+   ───────────────────────────────────────────────────────── */
+const POWER_NUMBERS = new Set([11, 13, 16]);
+function findDiagonalPatterns(yearly, maxAge = 100) {
+  const rows = yearly.filter(r => r.age <= maxAge);
+  const digitSum = n => String(Math.abs(n)).split('').reduce((a, d) => a + parseInt(d, 10), 0);
+  const out = [];
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i], next = rows[i + 1];
+
+    // 1. Intensification — ESS over the SAME PY
+    if (r.age > 0 && r.ess === r.PY) {
+      out.push({ type: 'Intensification', startAge: r.age, endAge: r.age, power: null,
+        meaning: `ESS ${r.ess} sits over the same PY ${r.PY} — a doubled, amplified theme this year.` });
+    }
+    // 3. Power-Number year — ESS + PY = 11/13/16
+    if (r.age > 0 && POWER_NUMBERS.has(r.ess + r.PY)) {
+      out.push({ type: 'Power-Number Year', startAge: r.age, endAge: r.age, power: r.ess + r.PY,
+        meaning: `ESS ${r.ess} over PY ${r.PY} totals ${r.ess + r.PY} — a Power-Number year (significant, often emotional event marker).` });
+    }
+    // 4. Age Power Number — the age itself reduces through 11/13/16
+    const ageDS = digitSum(r.age);
+    if (POWER_NUMBERS.has(ageDS)) {
+      out.push({ type: 'Age Power Number', startAge: r.age, endAge: r.age, power: ageDS,
+        meaning: `Age ${r.age} reduces through ${ageDS} — the age itself carries a Power Number.` });
+    }
+    if (next) {
+      // 2. Forward-slash birthday lapse — PY[n] links into ESS[n+1] = Power Number
+      if (POWER_NUMBERS.has(r.PY + next.ess)) {
+        out.push({ type: 'Birthday-Lapse Diagonal', startAge: r.age, endAge: next.age, power: r.PY + next.ess,
+          meaning: `PY ${r.PY} (age ${r.age}) links forward into ESS ${next.ess} (age ${next.age}) = ${r.PY + next.ess} — a Power Number forming across the birthday lapse.` });
+      }
+      // 5. Cycle reset 9 → 1
+      if (r.PY === 9 && next.PY === 1) {
+        out.push({ type: 'Cycle Reset (9 \u2192 1)', startAge: r.age, endAge: next.age, power: null,
+          meaning: `PY moves 9 \u2192 1 (age ${r.age}\u2192${next.age}) — the close of one nine-year cycle and the start of a fresh one.` });
+      }
+    }
+  }
+  return out;
+}
+
 // ── Public API ────────────────────────────────────────────
 window.ChartEngine = {
   getLetterValue,
@@ -461,5 +544,6 @@ window.ChartEngine = {
   buildPlanesData,
   calculateSeasons,
   calculatePinnaclesChallenges,
+  findDiagonalPatterns,
   LETTER_VALUES
 };
