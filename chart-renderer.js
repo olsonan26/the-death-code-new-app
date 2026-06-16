@@ -893,6 +893,41 @@ function renderPlanes(planesData) {
 }
 
 /* ─────────────────────────────────────────────────────────
+   SEASONS · PINNACLES · CHALLENGES panel
+   Four seasons of life, each paired with its Pinnacle (opportunity)
+   and Challenge (lesson). The season containing the focal age
+   (today for living charts, age at death for forensic) is marked.
+   ───────────────────────────────────────────────────────── */
+function renderSeasonsPinnacles(seasons, pc, focalAge, isForensic) {
+  const meta = {
+    Spring: { emoji: '🌱', color: '#10B981' },
+    Summer: { emoji: '☀️', color: '#EE4B2B' },
+    Autumn: { emoji: '🍂', color: '#f97316' },
+    Winter: { emoji: '❄️', color: '#1D4ED8' }
+  };
+  const nowLabel = isForensic ? 'at death' : 'now';
+
+  const cards = seasons.map(s => {
+    const m   = meta[s.name] || { emoji: '', color: '#111827' };
+    const pin = pc.pinnacles[s.pinnacleIndex];
+    const ch  = pc.challenges[s.pinnacleIndex];
+    const isCurrent = focalAge >= s.startAge && focalAge <= s.endAge;
+    const range = s.name === 'Winter' ? `${s.startAge}+` : `${s.startAge}–${s.endAge}`;
+    return `
+      <div class="cr-season-card${isCurrent ? ' cr-season-current' : ''}" style="border-top:3px solid ${m.color};">
+        <div class="cr-season-name" style="color:${m.color};">${m.emoji} ${s.name}${isCurrent ? ` <span class="cr-season-now">● ${nowLabel}</span>` : ''}</div>
+        <div class="cr-season-ages">Ages ${range}</div>
+        <div class="cr-season-stat"><span>Pinnacle</span><b>${pin.value}</b></div>
+        <div class="cr-season-stat"><span>Challenge</span><b>${ch.value}</b></div>
+      </div>`;
+  }).join('');
+
+  return `
+    <div class="cr-section-title" style="margin-top:18px">Seasons of Life · Pinnacles &amp; Challenges</div>
+    <div class="cr-seasons-grid">${cards}</div>`;
+}
+
+/* ─────────────────────────────────────────────────────────
    FULL CHART RENDER
    ───────────────────────────────────────────────────────── */
 function renderFullChart(fullName, birthDay, birthMonth, birthYear, forensicInfo = null) {
@@ -911,6 +946,13 @@ function renderFullChart(fullName, birthDay, birthMonth, birthYear, forensicInfo
   // Encode forensicInfo for in-chart re-render toggling
   const fInfoAttr = forensicInfo ? `data-forensic-info="${encodeURIComponent(JSON.stringify(forensicInfo))}"` : '';
   const isForensic = !!forensicInfo;
+
+  // Seasons of Life + Pinnacles & Challenges (focal = today, or age at death for forensic)
+  const seasons = E.calculateSeasons(birthDay, birthMonth, birthYear, maxAge);
+  const pc = E.calculatePinnaclesChallenges(birthDay, birthMonth, birthYear);
+  const focalAge = (isForensic && forensicInfo && forensicInfo.year)
+    ? Math.max(0, forensicInfo.year - birthYear)
+    : age;
 
   // Chart feature toggles — read saved prefs so the very first render respects them
   const cs = readChartSettings();
@@ -969,6 +1011,9 @@ function renderFullChart(fullName, birthDay, birthMonth, birthYear, forensicInfo
           <div class="cr-bday-reduced">${bdayReduced}</div>
         </div>
       </div>
+
+      <!-- Seasons of Life + Pinnacles & Challenges -->
+      ${renderSeasonsPinnacles(seasons, pc, focalAge, isForensic)}
 
       ${inChartToggle}
 

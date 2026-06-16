@@ -380,6 +380,65 @@ function buildPlanesData(fullName) {
   return { total, planes, geniusFactor };
 }
 
+/* ─────────────────────────────────────────────────────────
+   SEASONS OF LIFE  (Spring / Summer / Autumn / Winter)
+   Per PDF: reduce the whole birth date (Birth Force) to a single
+   digit and subtract from 36 — that is the age Spring ends.
+   Summer and Autumn are 9 years each; Winter is the rest of life.
+   ───────────────────────────────────────────────────────── */
+function calculateSeasons(birthDay, birthMonth, birthYear, maxAge = 100) {
+  const digitSum = n => String(n).split('').reduce((a, d) => a + parseInt(d, 10), 0);
+  const birthForceRaw = digitSum(birthDay) + digitSum(birthMonth) + digitSum(birthYear);
+  const bf = reduceToSingle(birthForceRaw);          // 1–9
+  const springEnd = 36 - bf;                         // age Spring ends
+  const summerEnd = springEnd + 9;
+  const autumnEnd = summerEnd + 9;
+  return [
+    { name: 'Spring', startAge: 0,             endAge: springEnd, pinnacleIndex: 0 },
+    { name: 'Summer', startAge: springEnd + 1, endAge: summerEnd, pinnacleIndex: 1 },
+    { name: 'Autumn', startAge: summerEnd + 1, endAge: autumnEnd, pinnacleIndex: 2 },
+    { name: 'Winter', startAge: autumnEnd + 1,  endAge: maxAge,    pinnacleIndex: 3 }
+  ];
+}
+
+/* ─────────────────────────────────────────────────────────
+   PINNACLES & CHALLENGES  (one pair per season)
+   Pinnacles  (reduce-then-add, keep compound for Power Numbers):
+     P1 = month + day   P2 = day + year   P3 = P1 + P2   P4 = month + year
+   Challenges (absolute differences of the reduced parts):
+     C1 = |month−day|   C2 = |day−year|   C3 = |C1−C2|   C4 = |month−year|
+   IMPORTANT: a Challenge of 0 stays 0 (never reduce 0 → 9).
+   ───────────────────────────────────────────────────────── */
+function calculatePinnaclesChallenges(birthDay, birthMonth, birthYear) {
+  const digitSum = n => String(n).split('').reduce((a, d) => a + parseInt(d, 10), 0);
+  const m = reduceToSingle(birthMonth);
+  const d = reduceToSingle(birthDay);
+  const y = reduceToSingle(digitSum(birthYear));
+
+  const p1 = reduceToSingle(m + d);
+  const p2 = reduceToSingle(d + y);
+  const p3 = reduceToSingle(p1 + p2);
+  const p4 = reduceToSingle(m + y);
+
+  // Challenges: plain absolute differences so 0 is preserved (reduceToSingle maps 0→9).
+  const c1 = Math.abs(m - d);
+  const c2 = Math.abs(d - y);
+  const c3 = Math.abs(c1 - c2);
+  const c4 = Math.abs(m - y);
+
+  return {
+    pinnacles: [
+      { n: 1, value: p1, compound: compoundTrail(m + d) },
+      { n: 2, value: p2, compound: compoundTrail(d + y) },
+      { n: 3, value: p3, compound: compoundTrail(p1 + p2) },
+      { n: 4, value: p4, compound: compoundTrail(m + y) }
+    ],
+    challenges: [
+      { n: 1, value: c1 }, { n: 2, value: c2 }, { n: 3, value: c3 }, { n: 4, value: c4 }
+    ]
+  };
+}
+
 // ── Public API ────────────────────────────────────────────
 window.ChartEngine = {
   getLetterValue,
@@ -400,5 +459,7 @@ window.ChartEngine = {
   buildChartData,
   currentAge,
   buildPlanesData,
+  calculateSeasons,
+  calculatePinnaclesChallenges,
   LETTER_VALUES
 };
