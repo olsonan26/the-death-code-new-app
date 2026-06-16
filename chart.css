@@ -1206,3 +1206,34 @@ tr.cr-glow-pulse td.cr-forensic-target {
 #cr-chart-result .cr-mrow .cr-m-pm-cell   { color:#1D4ED8 !important; }
 #cr-chart-result .cr-mrow .cr-m-mcom-cell { color:#06B6D4 !important; }
 #cr-chart-result .cr-mrow .cr-m-cm-cell   { color:#10B981 !important; }
+
+/* ══════════════════════════════════════════════════════════════
+   SEASONS OF LIFE · PINNACLES & CHALLENGES panel
+   Div-based (not table cells) so page themes don't recolour it.
+   ══════════════════════════════════════════════════════════════ */
+.cr-seasons-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin: 8px auto 4px;
+  max-width: 640px;
+}
+.cr-season-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  box-shadow: 0 1px 3px rgba(0,0,0,.06);
+}
+.cr-season-current { box-shadow: 0 0 0 2px #facc15, 0 1px 6px rgba(0,0,0,.12); }
+.cr-season-name { font-weight: 700; font-size: 13px; letter-spacing: .2px; }
+.cr-season-now  { font-size: 10px; color: #b45309; font-weight: 600; }
+.cr-season-ages { font-size: 11px; color: #6b7280; margin: 2px 0 8px; }
+.cr-season-stat {
+  display: flex; justify-content: space-between; align-items: baseline;
+  font-size: 12px; color: #374151; padding: 3px 0;
+  border-top: 1px dashed #eee;
+}
+.cr-season-stat b { color: #111827; font-size: 14px; font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) { .cr-seasons-grid { grid-template-columns: repeat(2, 1fr); } }
