@@ -1172,3 +1172,37 @@ tr.cr-glow-pulse td.cr-forensic-target {
 .cr-root.cr-no-intensify .cr-amp-bot {
   box-shadow: none !important;
 }
+
+/* ══════════════════════════════════════════════════════════════
+   READABILITY GUARD
+   Keep the printed-chart (white cells / dark ink) look even when a
+   page theme such as style-overhaul.css recolors generic
+   "#cr-chart-result td/th" cells (it uses ID specificity + !important
+   and was washing the Yearly/Monthly grids out to grey-on-grey).
+   These selectors carry higher specificity (#id + class) so the
+   chart keeps its intended look on EVERY page that renders it.
+   Power numbers (<span>), boxes (borders) and intensifiers
+   (box-shadow) are unaffected by these cell-fill rules.
+   ══════════════════════════════════════════════════════════════ */
+#cr-chart-result .cr-root { background:#fff !important; color:#111827 !important; }
+#cr-chart-result .cr-box  { background:#fff !important; backdrop-filter:none !important; }
+#cr-chart-result .cr-screenshot-style { background:#fff !important; backdrop-filter:none !important; }
+#cr-chart-result .cr-screenshot-style td,
+#cr-chart-result .cr-screenshot-style th {
+  background:#fff !important;
+  color:#111827 !important;
+  backdrop-filter:none !important;
+}
+/* restore the chart's own semantic ink colours (beats #cr-chart-result td/th) */
+#cr-chart-result .cr-row-name td,
+#cr-chart-result .cr-row-sep  td          { color:#EE4B2B !important; }
+#cr-chart-result .cr-row-ess  td,
+#cr-chart-result .cr-row-py   td          { color:#1D4ED8 !important; }
+#cr-chart-result .cr-row-com  td          { color:#06B6D4 !important; }
+#cr-chart-result .cr-row-cy   td          { color:#10B981 !important; }
+#cr-chart-result .cr-mrow .cr-m-ess-cell,
+#cr-chart-result .cr-mrow .cr-m-py-cell   { color:#EE4B2B !important; }
+#cr-chart-result .cr-mrow .cr-m-pme-cell,
+#cr-chart-result .cr-mrow .cr-m-pm-cell   { color:#1D4ED8 !important; }
+#cr-chart-result .cr-mrow .cr-m-mcom-cell { color:#06B6D4 !important; }
+#cr-chart-result .cr-mrow .cr-m-cm-cell   { color:#10B981 !important; }
