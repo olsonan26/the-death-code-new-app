@@ -53,7 +53,7 @@
 
 .cs-chart-form {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr auto;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) auto;
   gap: 1rem;
   align-items: end;
 }
@@ -100,7 +100,7 @@
 
 @media (min-width: 600px) {
   .cs-form-group--name { grid-column: auto; }
-  .cs-chart-form { grid-template-columns: 1.6fr 0.7fr 0.7fr 0.7fr auto; }
+  .cs-chart-form { grid-template-columns: 1.6fr minmax(0,0.7fr) minmax(0,0.7fr) minmax(0,0.7fr) auto; }
 }
 
 .cs-chart-submit {
@@ -1237,3 +1237,34 @@ tr.cr-glow-pulse td.cr-forensic-target {
 }
 .cr-season-stat b { color: #111827; font-size: 14px; font-variant-numeric: tabular-nums; }
 @media (max-width: 560px) { .cr-seasons-grid { grid-template-columns: repeat(2, 1fr); } }
+
+/* ══════════════════════════════════════════════════════════════
+   MOBILE LAYOUT HARDENING
+   Stop horizontal overflow on phones. The date inputs are flex/grid
+   children; by default they won't shrink below their intrinsic width
+   (min-width:auto), which stretched the card off-screen and clipped
+   the Birth Year field. Allow them to shrink and size to the box.
+   ══════════════════════════════════════════════════════════════ */
+html, body { overflow-x: hidden; max-width: 100%; }
+
+.cs-form-group { min-width: 0; }
+.cs-form-group input,
+.cs-chart-form input,
+.cs-chart-form select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.cs-chart-form { min-width: 0; }
+.cs-chart-form > * { min-width: 0; }
+
+/* The yearly/monthly grid stays inside its own scroll container,
+   never widening the page. */
+.cr-scroll-wrap { max-width: 100%; }
+.cr-root, .cr-box { max-width: 100%; box-sizing: border-box; }
+
+@media (max-width: 560px) {
+  /* Forensic/Home date rows: keep three columns but let them shrink,
+     and give the submit button its own full-width row. */
+  .cs-chart-submit { width: 100%; justify-content: center; grid-column: 1 / -1; }
+}
