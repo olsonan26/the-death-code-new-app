@@ -951,34 +951,6 @@ function renderIdentityNumbers(hd) {
 }
 
 /* ─────────────────────────────────────────────────────────
-   DIAGONAL READING list
-   Written list of the diagonal patterns (intensification,
-   birthday-lapse, Power-Number year, age Power Number, 9→1 reset),
-   focused around the focal age so it stays readable.
-   ───────────────────────────────────────────────────────── */
-function renderDiagonalReading(patterns, focalAge, isForensic) {
-  if (!patterns || !patterns.length) return '';
-  const lo = Math.max(0, focalAge - 2), hi = focalAge + 8;
-  const inWindow = patterns.filter(p => p.endAge >= lo && p.startAge <= hi);
-  const shown = inWindow.length ? inWindow : patterns.slice(0, 8);
-  const icon = { 'Intensification': '▣', 'Power-Number Year': '⚡', 'Age Power Number': '★',
-                 'Birthday-Lapse Diagonal': '╱', 'Cycle Reset (9 → 1)': '↻' };
-  const rows = shown.map(p => {
-    const ages = p.startAge === p.endAge ? `Age ${p.startAge}` : `Ages ${p.startAge}–${p.endAge}`;
-    const pw = p.power ? ` <span class="cr-dr-power">${p.power}</span>` : '';
-    return `<div class="cr-dr-row">
-      <div class="cr-dr-head"><span class="cr-dr-icon">${icon[p.type] || '•'}</span> <b>${p.type}</b>${pw} <span class="cr-dr-ages">${ages}</span></div>
-      <div class="cr-dr-meaning">${p.meaning}</div></div>`;
-  }).join('');
-  const focusNote = isForensic ? 'around the target date' : 'around the current age';
-  const more = patterns.length > shown.length
-    ? ` (+${patterns.length - shown.length} more across the full lifespan)` : '';
-  return `
-    <div class="cr-section-title" style="margin-top:18px">Diagonal Reading <span style="font-weight:400;font-size:11px;color:#6b7280">— patterns ${focusNote}${more}</span></div>
-    <div class="cr-dr-list">${rows}</div>`;
-}
-
-/* ─────────────────────────────────────────────────────────
    FULL CHART RENDER
    ───────────────────────────────────────────────────────── */
 function renderFullChart(fullName, birthDay, birthMonth, birthYear, forensicInfo = null) {
@@ -1004,7 +976,6 @@ function renderFullChart(fullName, birthDay, birthMonth, birthYear, forensicInfo
   const focalAge = (isForensic && forensicInfo && forensicInfo.year)
     ? Math.max(0, forensicInfo.year - birthYear)
     : age;
-  const diagPatterns = E.findDiagonalPatterns(chartData, maxAge);
 
   // Chart feature toggles — read saved prefs so the very first render respects them
   const cs = readChartSettings();
@@ -1069,9 +1040,6 @@ function renderFullChart(fullName, birthDay, birthMonth, birthYear, forensicInfo
 
       <!-- Seasons of Life + Pinnacles & Challenges -->
       ${renderSeasonsPinnacles(seasons, pc, focalAge, isForensic)}
-
-      <!-- Diagonal Reading (written pattern list) -->
-      ${renderDiagonalReading(diagPatterns, focalAge, isForensic)}
 
       ${inChartToggle}
 
