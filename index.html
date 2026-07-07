@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="auth-system.css" />
     <link rel="stylesheet" href="app-layout.css" />
     <link rel="stylesheet" href="case-studies.css" />
-    <link rel="stylesheet" href="chart.css?v=20" />
+    <link rel="stylesheet" href="chart.css?v=21" />
     <link rel="stylesheet" href="day-calendar.css" />
 </head>
 
@@ -296,6 +296,28 @@
 
         <!-- ── FORENSICS TAB PANEL ────────────────────────── -->
         <div class="tab-panel" id="forensics-panel">
+            <style>
+                /* Forensics tab polish: keep the intake form a comfortable
+                   reading width on desktop, give the result room to breathe. */
+                @media (min-width: 820px) {
+                    #forensics-panel .forensics-header,
+                    #forensics-panel .forensics-warning,
+                    #forensics-panel .cs-chart-input-card {
+                        max-width: 760px;
+                        margin-left: auto;
+                        margin-right: auto;
+                    }
+                }
+                #forensics-panel #cr-chart-result {
+                    scroll-margin-top: 16px;
+                }
+                #forensics-panel #cr-chart-result:not(:empty) {
+                    margin-top: 28px;
+                }
+                #forensics-panel .cs-mode-btn:hover {
+                    filter: brightness(1.15);
+                }
+            </style>
             <div class="forensics-header">
                 <button class="panel-back-btn" type="button" onclick="goHomeTab()" aria-label="Back to Home">‹</button>
                 <div class="panel-topbar-copy">

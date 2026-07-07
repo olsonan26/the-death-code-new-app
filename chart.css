@@ -1184,6 +1184,15 @@ tr.cr-glow-pulse td.cr-forensic-target {
    Power numbers (<span>), boxes (borders) and intensifiers
    (box-shadow) are unaffected by these cell-fill rules.
    ══════════════════════════════════════════════════════════════ */
+/* PAINT-ORDER GUARD — .bg-canvas / body::before are position:fixed
+   z-index:0 overlays; positioned z-index:0 paints above any
+   NON-positioned content. If the page shell is static, the ambient
+   purple background draws OVER the chart (scattered cells on a purple
+   void). app-layout.css fixes #app-shell, but that file is
+   unversioned/cacheable, so we duplicate the guarantee here in the
+   versioned stylesheet for every page that renders a chart. */
+#app-shell, main.cs-main { position: relative; z-index: 1; }
+
 #cr-chart-result .cr-root { background:#fff !important; color:#111827 !important; }
 #cr-chart-result .cr-box  { background:#fff !important; backdrop-filter:none !important; }
 #cr-chart-result .cr-screenshot-style { background:#fff !important; backdrop-filter:none !important; }
