@@ -86,6 +86,13 @@
 #app-shell {
   display: flex; flex-direction: column; min-height: 100vh;
   padding-bottom: 80px; /* space for bottom nav */
+  /* PAINT-ORDER FIX: .bg-canvas (style.css) is position:fixed with
+     z-index:0. A *positioned* z-index:0 element paints ABOVE all
+     non-positioned content, so the purple orb background was drawing
+     over the whole app (chart looked like scattered cells on a huge
+     purple void). Making the shell positioned with z-index:1 lifts
+     every tab panel above the ambient background. */
+  position: relative; z-index: 1;
 }
 
 /* ── Tab Panels ───────────────────────────────────────────── */
