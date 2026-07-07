@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ABSOLUTE — Convergence Engine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Outfit:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0b0d17; --panel:#12152a; --panel2:#171b33; --line:#262c4d;
+  --star:#e9e4d6; --dim:#8a8fa8; --brass:#c9a24b; --brass-soft:#c9a24b33;
+  --sky:#5b7bd6; --sky-soft:#5b7bd633;
+  --g:#22c55e; --r:#ef4444; --p:#a855f7;
+  --disp:'Cormorant Garamond',serif; --ui:'Outfit',sans-serif; --mono:'IBM Plex Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--ink);color:var(--star);font-family:var(--ui);font-weight:300;line-height:1.55;
+  background-image:radial-gradient(ellipse 80% 50% at 50% -10%, #1a1f3d55, transparent)}
+.wrap{max-width:1140px;margin:0 auto;padding:28px 22px 80px}
+header.hero{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;
+  border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:24px}
+h1{font-family:var(--disp);font-weight:600;font-size:2.5rem;letter-spacing:.16em}
+h1 .x{color:var(--brass)}
+.tagline{font-family:var(--mono);font-size:.72rem;color:var(--dim);letter-spacing:.14em;text-transform:uppercase}
+.corpus-badge{font-family:var(--mono);font-size:.68rem;padding:4px 10px;border:1px solid var(--line);border-radius:20px;color:var(--dim)}
+.corpus-badge.on{color:var(--g);border-color:var(--g)}
+/* console */
+.console{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:22px}
+.console h2, section h2{font-family:var(--mono);font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--brass);margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+label{display:block;font-family:var(--mono);font-size:.66rem;color:var(--dim);letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px}
+input,select{width:100%;background:var(--ink);border:1px solid var(--line);border-radius:6px;color:var(--star);
+  font-family:var(--mono);font-size:.85rem;padding:8px 10px}
+input:focus,select:focus{outline:2px solid var(--brass);outline-offset:1px;border-color:var(--brass)}
+button{background:var(--brass);color:var(--ink);border:none;border-radius:6px;font-family:var(--ui);font-weight:600;
+  font-size:.9rem;padding:10px 22px;cursor:pointer;letter-spacing:.03em}
+button:hover{filter:brightness(1.12)}
+button.ghost{background:transparent;color:var(--brass);border:1px solid var(--brass)}
+button.small{padding:6px 14px;font-size:.78rem}
+button:focus-visible{outline:2px solid var(--star);outline-offset:2px}
+.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-top:14px}
+.hint{font-size:.74rem;color:var(--dim);margin-top:10px}
+/* tabs */
+nav.tabs{display:flex;gap:2px;margin-bottom:0}
+nav.tabs button{background:var(--panel);color:var(--dim);border:1px solid var(--line);border-bottom:none;
+  border-radius:8px 8px 0 0;font-weight:500;padding:10px 20px}
+nav.tabs button.active{color:var(--brass);background:var(--panel2)}
+section.tab{display:none;background:var(--panel2);border:1px solid var(--line);border-radius:0 10px 10px 10px;padding:22px}
+section.tab.active{display:block}
+/* data */
+table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:.76rem}
+th{color:var(--dim);text-align:left;font-weight:400;letter-spacing:.08em;padding:6px 8px;border-bottom:1px solid var(--line);text-transform:uppercase;font-size:.64rem}
+td{padding:6px 8px;border-bottom:1px solid #1c2140;vertical-align:top}
+tr.conv td{background:var(--brass-soft)}
+.pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:.66rem;letter-spacing:.05em}
+.pill.g{background:#22c55e22;color:var(--g)} .pill.r{background:#ef444422;color:var(--r)} .pill.p{background:#a855f722;color:var(--p)}
+.pill.conv{background:var(--brass);color:var(--ink);font-weight:600}
+.pill.sky{background:var(--sky-soft);color:var(--sky)} .pill.cycle{background:var(--brass-soft);color:var(--brass)}
+.hnum{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;text-align:center}
+.hnum .v{font-family:var(--disp);font-size:1.7rem;font-weight:700;color:var(--brass)}
+.hnum .t{font-family:var(--mono);font-size:.62rem;color:var(--dim);letter-spacing:.1em;text-transform:uppercase}
+/* signature: dual-fill ribbon */
+.ribbon{display:flex;gap:3px;margin:14px 0 6px;align-items:stretch;height:88px}
+.mcell{flex:1;position:relative;background:var(--ink);border:1px solid var(--line);border-radius:4px;overflow:hidden;min-width:14px}
+.mcell .fillN{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(to top,var(--brass),#c9a24b66)}
+.mcell .fillA{position:absolute;top:0;left:0;right:0;background:linear-gradient(to bottom,var(--sky),#5b7bd644)}
+.mcell .star{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--star);
+  font-size:1rem;text-shadow:0 0 8px var(--brass)}
+.mcell:hover{border-color:var(--brass)}
+.ribbon-labels{display:flex;gap:3px;font-family:var(--mono);font-size:.55rem;color:var(--dim)}
+.ribbon-labels span{flex:1;text-align:center;min-width:14px;overflow:hidden}
+.legend{font-family:var(--mono);font-size:.64rem;color:var(--dim);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin:0 4px 0 12px}
+/* life strip */
+.strip{display:flex;gap:1px;height:52px;align-items:flex-end;margin:10px 0 2px}
+.acell{flex:1;background:var(--brass);opacity:.9;border-radius:1px 1px 0 0;position:relative;min-width:2px}
+.acell.sky{background:var(--sky)}
+.strip-axis{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.6rem;color:var(--dim)}
+/* window reports */
+.window-card{background:var(--panel);border-left:3px solid var(--brass);border-radius:6px;padding:14px 16px;margin:12px 0}
+.window-card h3{font-family:var(--disp);font-size:1.25rem;color:var(--brass);font-weight:600;margin-bottom:6px}
+.window-card p{font-size:.85rem;margin:4px 0}
+.window-card .k{font-family:var(--mono);font-size:.62rem;color:var(--dim);letter-spacing:.1em;text-transform:uppercase;margin-right:6px}
+/* case analysis */
+.event-row{display:grid;grid-template-columns:130px 1fr 90px 34px;gap:8px;margin-bottom:8px;align-items:center}
+.verdict{background:var(--panel);border:1px solid var(--brass);border-radius:8px;padding:16px 18px;margin:16px 0;font-size:.9rem}
+.verdict .big{font-family:var(--disp);font-size:1.9rem;color:var(--brass);font-weight:700}
+.muted{color:var(--dim);font-size:.78rem}
+.footer-note{margin-top:28px;font-size:.72rem;color:var(--dim);border-top:1px solid var(--line);padding-top:14px}
+@media(max-width:700px){h1{font-size:1.7rem}.event-row{grid-template-columns:110px 1fr 70px 30px}}
+@media print{
+  body{background:#fff;color:#111}
+  .console,nav.tabs,button,.footer-note,.no-print{display:none!important}
+  section.tab{display:none;border:none;background:#fff}
+  section.tab.active{display:block}
+  .window-card{border-left:3px solid #b8860b;background:#fafafa}
+  .hnum{background:#fff;border-color:#ccc}.hnum .v{color:#8a6d1f}
+  td,th{border-color:#ddd}tr.conv td{background:#f5edd8}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+  <div>
+    <h1>ABSOLUTE <span class="x">✦</span></h1>
+    <div class="tagline">Cycle Clock × Sky Resolution — Convergence Engine</div>
+  </div>
+  <div class="corpus-badge" id="corpusBadge">condensed corpus (built-in)</div>
+</header>
+
+<div class="console">
+  <h2>Subject</h2>
+  <div class="grid">
+    <div style="grid-column:span 2"><label for="inName">Full birth name</label><input id="inName" placeholder="First Middle Last"></div>
+    <div><label for="inDate">Birth date</label><input id="inDate" type="date" value="1993-07-22"></div>
+    <div><label for="inTime">Birth time (optional)</label><input id="inTime" type="time"></div>
+    <div><label for="inTz">UTC offset at birth</label><input id="inTz" type="number" step="0.5" value="-5" title="e.g. -5 for CDT. Historical DST matters — verify."></div>
+    <div><label for="inLat">Latitude</label><input id="inLat" type="number" step="0.0001" placeholder="41.8781"></div>
+    <div><label for="inLng">Longitude (E+)</label><input id="inLng" type="number" step="0.0001" placeholder="-87.6298"></div>
+    <div><label for="inSpan">Timeline span</label><select id="inSpan"><option value="24">24 months</option><option value="36" selected>36 months</option><option value="48">48 months</option></select></div>
+    <div><label for="inStart">Timeline start</label><input id="inStart" type="month" value="2026-01"></div>
+  </div>
+  <div class="row">
+    <button id="btnRun">Generate report</button>
+    <button class="ghost" id="btnPrint">Print / save PDF</button>
+    <span class="hint">No birth time? Leave it blank — houses and Ascendant are suppressed and the report says so, honestly.</span>
+  </div>
+</div>
+
+<nav class="tabs">
+  <button class="active" data-tab="report">Report</button>
+  <button data-tab="case">Life Analysis</button>
+  <button data-tab="forensic">Dual Forensic</button>
+</nav>
+
+<!-- ══════════ TAB 1: REPORT ══════════ -->
+<section class="tab active" id="tab-report">
+  <div id="reportEmpty" class="muted">Enter a subject above and press Generate report. Everything renders here: identity numbers, natal template, the convergence ribbon, and a written report for every ★ window.</div>
+  <div id="reportBody" style="display:none">
+    <h2>Identity numbers</h2>
+    <div class="grid" id="headerNums" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr))"></div>
+    <p class="muted" id="seasonsLine" style="margin-top:10px"></p>
+
+    <h2 style="margin-top:26px">Natal template <span class="muted" id="ephemNote" style="text-transform:none;letter-spacing:0"></span></h2>
+    <table id="natalTable"></table>
+
+    <h2 style="margin-top:26px">Life heat — ages 1–90</h2>
+    <div class="strip" id="lifeStrip"></div>
+    <div class="strip-axis"><span>1</span><span>15</span><span>30</span><span>45</span><span>60</span><span>75</span><span>90</span></div>
+    <div class="legend">brass = cycle intensity (power years, intensification) <i style="background:var(--brass)"></i> · indigo = sky intensity (slow-planet contacts) <i style="background:var(--sky)"></i></div>
+
+    <h2 style="margin-top:26px">Convergence ribbon</h2>
+    <div class="ribbon" id="ribbon"></div>
+    <div class="ribbon-labels" id="ribbonLabels"></div>
+    <div class="legend">cycle fills from below <i style="background:var(--brass)"></i> · sky fills from above <i style="background:var(--sky)"></i> · ✦ = convergence window</div>
+
+    <h2 style="margin-top:26px">Month table</h2>
+    <table id="tlTable"></table>
+
+    <h2 style="margin-top:26px">Window reports</h2>
+    <div id="windowReports"></div>
+  </div>
+</section>
+
+<!-- ══════════ TAB 2: LIFE ANALYSIS ══════════ -->
+<section class="tab" id="tab-case">
+  <h2>Documented life events</h2>
+  <p class="muted" style="margin-bottom:12px">Enter dated events from the subject's real life (moves, breakups, promotions, losses, wins). The engine checks whether they land on or beside elevated windows, then runs 1,000 shuffled timelines to tell you — honestly — whether the alignment beats chance. Build the timeline first on the Report tab so the analysis has windows to check against.</p>
+  <div id="eventRows"></div>
+  <div class="row">
+    <button class="small ghost" id="btnAddEvent">+ Add event</button>
+    <button class="small" id="btnAnalyze">Run analysis</button>
+    <button class="small ghost" id="btnExport">Export case JSON</button>
+    <button class="small ghost" id="btnImport">Import case JSON</button>
+    <input type="file" id="fileImport" accept=".json" style="display:none">
+  </div>
+  <div id="caseResults"></div>
+</section>
+
+<!-- ══════════ TAB 3: DUAL FORENSIC ══════════ -->
+<section class="tab" id="tab-forensic">
+  <h2>Any date → both signatures</h2>
+  <div class="row" style="margin-top:0">
+    <div><label for="fDate">Target date</label><input id="fDate" type="date"></div>
+    <button class="small" id="btnForensic">Read signatures</button>
+  </div>
+  <div id="forensicOut" style="margin-top:16px"></div>
+</section>
+
+<p class="footer-note">Sky layer runs on an approximate ephemeris (JPL Keplerian mean elements, sub-degree, valid 1800–2050) so this page works fully offline and standalone. For production wire <span style="font-family:var(--mono)">natalChart()</span> and <span style="font-family:var(--mono)">geoLon()</span> to the existing Swiss Ephemeris <span style="font-family:var(--mono)">/api/chart</span> service — every other function is drop-in identical. Drop this file plus <span style="font-family:var(--mono)">absolute-engine.js</span> into the app repo next to <span style="font-family:var(--mono)">forensic.html</span> and the full 81-combo corpus auto-loads from <span style="font-family:var(--mono)">supabase/</span>. Convergence scores are calibrated bands relative to the subject's own baseline — treat them as elevated/strongly-elevated ranges, never certainties. The Life Analysis tab exists to measure, case by case, how much the word “absolute” has been earned.</p>
+</div>
+
+<script src="absolute-engine.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+let PERSON=null, NATAL=null, TIMELINE=null;
+
+/* ── tabs ── */
+document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav.tabs button').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('section.tab').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); $('tab-'+b.dataset.tab).classList.add('active');
+});
+
+/* ── corpus auto-load (works when placed inside the app repo) ── */
+fetch('supabase/The Complete PME & PM & PMC Reading System.txt')
+  .then(r=>r.ok?r.text():Promise.reject())
+  .then(txt=>{
+    const combos={};
+    const re=/PME\s+(\d)\s*\+\s*PM\s+(\d)\s*(?:→|->)\s*PMC\s+\d([\s\S]*?)(?=PME\s+\d\s*\+\s*PM\s+\d|$)/g;
+    let m; while((m=re.exec(txt))){
+      const body=m[3];
+      const grab=lbl=>{const r=body.match(new RegExp(lbl+'[:\\s]+([^\\n]+)'));return r?r[1].trim():null;};
+      combos[m[1]+'+'+m[2]]={feel:grab('How you may feel this month'),env:grab("Your environment's status"),
+        lesson:grab('Your lesson is'),warning:grab('Your Warning'),approach:grab('Your best approach')};
+    }
+    if(Object.keys(combos).length>50){ ABS.setCorpus(combos);
+      const b=$('corpusBadge'); b.textContent='full 81-combo corpus loaded'; b.classList.add('on'); }
+  }).catch(()=>{});
+
+/* ── build person + everything ── */
+function buildPerson(){
+  const name=$('inName').value.trim();
+  const d=$('inDate').value; if(!name||!d){alert('Name and birth date are required.');return null;}
+  const [by,bm,bd]=d.split('-').map(Number);
+  const t=$('inTime').value, lat=parseFloat($('inLat').value), lng=parseFloat($('inLng').value);
+  const p={name,bd,bm,by,tz:parseFloat($('inTz').value)||0};
+  if(t&&!isNaN(lat)&&!isNaN(lng)){const [h,mi]=t.split(':').map(Number);Object.assign(p,{bh:h,bmin:mi,lat,lng});}
+  return p;
+}
+$('btnRun').onclick=()=>{
+  PERSON=buildPerson(); if(!PERSON)return;
+  NATAL=ABS.natalChart(PERSON);
+  const [sy,sm]=$('inStart').value.split('-').map(Number);
+  TIMELINE=ABS.buildTimeline(PERSON,NATAL,sy,sm,parseInt($('inSpan').value));
+  renderReport();
+};
+$('btnPrint').onclick=()=>window.print();
+
+function renderReport(){
+  $('reportEmpty').style.display='none'; $('reportBody').style.display='block';
+  const H=ABS.headerNumbers(PERSON.name,PERSON.bd,PERSON.bm,PERSON.by);
+  $('headerNums').innerHTML=[
+    ['Expression',H.expression.t],['Soul Urge',H.soulUrge.t],['Personality',H.personality.t],
+    ['Birth Force',H.birthForce.t],['Ultimate Goal',H.ultimateGoal.t],
+    ['Missing',H.missing.join(' ')||'none']
+  ].map(([t,v])=>`<div class="hnum"><div class="v">${v}</div><div class="t">${t}</div></div>`).join('');
+  const S=ABS.seasons(PERSON.bd,PERSON.bm,PERSON.by), P=ABS.pinnacles(PERSON.bd,PERSON.bm,PERSON.by);
+  $('seasonsLine').textContent='Seasons of Life: '+S.map(s=>`${s.name} ${s.a}–${s.b===120?'∞':s.b}`).join(' · ')
+    +'   |   Pinnacles: '+P.pinnacles.map(x=>x.t).join(' → ')+'   |   Challenges: '+P.challenges.join(' → ');
+  $('ephemNote').textContent=NATAL.timed?'':' — no birth time: houses & Ascendant suppressed';
+  $('natalTable').innerHTML='<tr><th>Body</th><th>Position</th><th>House</th><th>Flags</th></tr>'+
+    ABS.PLANETS.map(pl=>{const lon=NATAL.bodies[pl],h=ABS.houseOf(lon,NATAL.ascSign);
+      return `<tr><td>${pl}</td><td>${ABS.fmtLon(lon)}</td><td>${h??'—'}</td><td>${lon%30>=28?'◆ 29° fusion-cusp':''}</td></tr>`;}).join('')
+    +(NATAL.timed?`<tr><td>Asc</td><td>${ABS.fmtLon(NATAL.asc)}</td><td>1</td><td>Point of Emergence</td></tr>`:'');
+
+  const life=ABS.lifeHeat(PERSON,NATAL,90);
+  const maxN=Math.max(...life.map(x=>x.n),1), maxA=Math.max(...life.map(x=>x.a),1);
+  $('lifeStrip').innerHTML=life.map(x=>{
+    const useSky=x.a/maxA>x.n/maxN, hgt=Math.round(Math.max(x.n/maxN,x.a/maxA)*100);
+    return `<div class="acell ${useSky?'sky':''}" style="height:${Math.max(hgt,4)}%"
+      title="age ${x.age} (${x.year}) · PY ${x.py} · ESS ${x.ess}${x.powerYear?' · POWER YEAR '+x.powerYear:''}"></div>`;}).join('');
+
+  const rows=TIMELINE.rows, maxRA=Math.max(...rows.map(r=>r.ascore),1), maxRN=Math.max(...rows.map(r=>r.nscore),1);
+  $('ribbon').innerHTML=rows.map(r=>`<div class="mcell" title="${r.year}-${String(r.month).padStart(2,'0')} · N ${r.nscore.toFixed(1)} · A ${r.ascore.toFixed(1)}">
+      <div class="fillA" style="height:${Math.round(r.ascore/maxRA*46)}%"></div>
+      <div class="fillN" style="height:${Math.round(r.nscore/maxRN*46)}%"></div>
+      ${r.window==='convergence'?'<div class="star">✦</div>':''}</div>`).join('');
+  $('ribbonLabels').innerHTML=rows.map(r=>`<span>${r.month===1?r.year:(r.month===7?'·':'')}</span>`).join('');
+
+  $('tlTable').innerHTML='<tr><th>Month</th><th>PY</th><th>PM</th><th>PME</th><th>MCOM</th><th>Alerts</th><th>Top sky events</th><th>Window</th></tr>'+
+    rows.map(r=>{
+      const alerts=r.num.hits.map(h=>`<span class="pill ${h.r===11?'g':h.r===13?'r':'p'}">${h.l} ${h.r}</span>`).join(' ')||'—';
+      const sky=[...r.top.map(c=>`${c.t} ${c.kw} n${c.n} (${c.orb.toFixed(1)}°)`),...r.events.map(e=>e.txt)].slice(0,2).join('; ')||'—';
+      const w=r.window==='convergence'?'<span class="pill conv">✦ CONVERGENCE</span>':r.window==='cycle'?'<span class="pill cycle">cycle</span>':r.window==='sky'?'<span class="pill sky">sky</span>':'';
+      return `<tr class="${r.window==='convergence'?'conv':''}"><td>${r.year}-${String(r.month).padStart(2,'0')}</td>
+        <td>${r.num.PY}</td><td>${r.num.PM}</td><td>${r.num.PME}</td><td>${r.num.MCOM}</td>
+        <td>${alerts}</td><td>${sky}</td><td>${w}</td></tr>`;}).join('');
+
+  const wins=rows.filter(r=>r.window==='convergence');
+  $('windowReports').innerHTML=wins.length?wins.map(r=>{
+    const monthName=new Date(r.year,r.month-1,1).toLocaleString('en',{month:'long'});
+    const lines=ABS.monthReport(r,NATAL);
+    return `<div class="window-card"><h3>✦ ${monthName} ${r.year}</h3>
+      <p class="muted">Personal Year ${r.num.PY} — ${ABS.PY_THEME[r.num.PY]}</p>
+      ${lines.map(l=>{const i=l.indexOf(':');return `<p><span class="k">${l.slice(0,i)}</span>${l.slice(i+1)}</p>`;}).join('')}
+    </div>`;}).join('')
+    :'<p class="muted">No convergence windows in this span — both layers stay near baseline. Widen the span or treat cycle-only / sky-only months as the active signal.</p>';
+}
+
+/* ── Life Analysis ── */
+function addEventRow(y='',m='',label=''){
+  const div=document.createElement('div'); div.className='event-row';
+  div.innerHTML=`<input type="month" value="${y?y+'-'+String(m).padStart(2,'0'):''}">
+    <input placeholder="What happened (job loss, marriage, move, diagnosis, windfall...)" value="${label}">
+    <select><option>major</option><option>moderate</option></select>
+    <button class="small ghost" title="Remove">✕</button>`;
+  div.querySelector('button').onclick=()=>div.remove();
+  $('eventRows').appendChild(div);
+}
+$('btnAddEvent').onclick=()=>addEventRow();
+for(let i=0;i<3;i++)addEventRow();
+function collectEvents(){
+  return [...document.querySelectorAll('#eventRows .event-row')].map(r=>{
+    const [mo,lab,sev]=r.querySelectorAll('input,select');
+    if(!mo.value)return null;
+    const [y,m]=mo.value.split('-').map(Number);
+    return {year:y,month:m,label:lab.value||'event',severity:sev.value};
+  }).filter(Boolean);
+}
+$('btnAnalyze').onclick=()=>{
+  if(!TIMELINE){alert('Generate the report first so there is a timeline to test against.');return;}
+  const ev=collectEvents(); if(!ev.length){alert('Add at least one dated event.');return;}
+  const res=ABS.analyzeCase(ev,TIMELINE);
+  const verdict = res.percentile>=95?'Strong alignment — this timeline beats ~'+res.percentile+'% of shuffled nulls.'
+    : res.percentile>=80?'Suggestive alignment — above chance, keep adding cases before concluding.'
+    : 'No better than chance on this case. That is a real finding too — log it, don\u2019t hide it.';
+  $('caseResults').innerHTML=`
+    <div class="verdict"><span class="big">${res.hits}/${res.inRange}</span> events on or beside an elevated window
+      &nbsp;·&nbsp; score ${res.score} vs null mean ${res.nullMean.toFixed(1)}
+      &nbsp;·&nbsp; <strong>${res.percentile}th percentile</strong> against 1,000 shuffled timelines<br>
+      <span class="muted">${verdict}${res.inRange<res.totalEvents?' ('+(res.totalEvents-res.inRange)+' event(s) outside the analyzed span — widen it on the Report tab.)':''}</span></div>
+    <table><tr><th>Event</th><th>Month</th><th>Window status</th><th>Hit (±1 mo)</th></tr>
+    ${res.perEvent.map(e=>`<tr><td>${e.label}</td><td>${e.year}-${String(e.month).padStart(2,'0')}</td>
+      <td>${e.window==='convergence'?'<span class="pill conv">✦ convergence</span>':e.window}</td>
+      <td>${e.near?'✓':'—'}</td></tr>`).join('')}</table>
+    <p class="muted" style="margin-top:10px">Method: an event scores if its month or an adjacent month is elevated (convergence = 2, cycle/sky = 1). The same scoring runs on 1,000 randomized event placements; the percentile is where this real life ranks among them.</p>`;
+};
+$('btnExport').onclick=()=>{
+  const data={person:PERSON,events:collectEvents(),exported:new Date().toISOString()};
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  a.download=(PERSON?.name||'case').replace(/\s+/g,'_')+'_case.json'; a.click();
+};
+$('btnImport').onclick=()=>$('fileImport').click();
+$('fileImport').onchange=e=>{
+  const f=e.target.files[0]; if(!f)return;
+  f.text().then(t=>{const d=JSON.parse(t);
+    if(d.person){$('inName').value=d.person.name;
+      $('inDate').value=`${d.person.by}-${String(d.person.bm).padStart(2,'0')}-${String(d.person.bd).padStart(2,'0')}`;
+      if(d.person.bh!=null){$('inTime').value=`${String(d.person.bh).padStart(2,'0')}:${String(d.person.bmin).padStart(2,'0')}`;
+        $('inLat').value=d.person.lat;$('inLng').value=d.person.lng;}
+      $('inTz').value=d.person.tz;}
+    $('eventRows').innerHTML='';
+    (d.events||[]).forEach(ev=>addEventRow(ev.year,ev.month,ev.label));
+  });
+};
+
+/* ── Dual Forensic ── */
+$('btnForensic').onclick=()=>{
+  const d=$('fDate').value; if(!d){alert('Pick a date.');return;}
+  if(!PERSON){alert('Generate a report first — forensic signatures are read against a subject.');return;}
+  const [y,m,day]=d.split('-').map(Number);
+  const num=ABS.monthNumerology(PERSON,y,m);
+  const dp=ABS.dayPowers(PERSON,y,m,day);
+  const dayV=ABS.reduce1(day), j=ABS.jd(y,m,day,12);
+  const cons=ABS.contacts(j,NATAL).filter(c=>c.t!=='Moon').sort((a,b)=>a.orb-b.orb).slice(0,8);
+  const memo={};
+  $('forensicOut').innerHTML=`
+    <div class="window-card" style="border-left-color:var(--brass)"><h3>Cycle signature — ${d}</h3>
+      <p><span class="k">PY</span>${num.PY} (${ABS.PY_THEME[num.PY]})</p>
+      <p><span class="k">PM</span>${num.PM} &nbsp; <span class="k">PME</span>${num.PME} &nbsp; <span class="k">MCOM</span>${num.MCOM} &nbsp; <span class="k">Day</span>${dayV} (${ABS.trail(day)}) ${dp.hits.map(h=>`<span class="pill ${h.r===11?'g':h.r===13?'r':'p'}">${h.l} ${h.r} ${h.label}</span>`).join(' ')}</p>
+      <p><span class="k">Alerts</span>${num.hits.map(h=>`<span class="pill ${h.r===11?'g':h.r===13?'r':'p'}">${h.l} ${h.r} ${h.label}</span>`).join(' ')||'none'}
+      ${num.intensification?' <span class="pill cycle">INTENSIFICATION ESS=PY</span>':''}
+      ${num.powerYear?` <span class="pill r">POWER YEAR ${num.powerYear}</span>`:''}</p></div>
+    <div class="window-card" style="border-left-color:var(--sky)"><h3>Sky signature — ${d}</h3>
+      <p class="muted">${ABS.PLANETS.map(pl=>`${pl} ${ABS.fmtLon(ABS.geoLon(pl,j))}${ABS.motionPhase(pl,j,memo)!=='prograde'?' ℞':''}`).join(' · ')}</p>
+      <p><span class="k">Contacts to natal</span></p>
+      ${cons.map(c=>`<p>· ${c.t} <strong>${c.kw}</strong> natal ${c.n} — orb ${c.orb.toFixed(2)}° (OOI ${ABS.OOI[c.t]}°)</p>`).join('')||'<p class="muted">no contacts inside orb</p>'}
+    </div>`;
+};
+</script>
+</body>
+</html>

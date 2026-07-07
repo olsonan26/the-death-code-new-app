@@ -176,11 +176,16 @@ function calcYearlyCOM(ess, py) {
 
 /* ─────────────────────────────────────────────────────────
    PM  —  Personal Month
-   Formula: reduce( PY + calendarMonthNumber )
-   calendarMonthNumber: Jan=1, Feb=2, … Dec=12
+   Formula: reduce( PY + CM ) where CM is the REDUCED calendar month:
+   Jan=1 … Sep=9, Oct=1, Nov=2, Dec=3.
+   (Source: Milestone 2, Module 4, Step Three — "Oct is 1, Nov is 2,
+   Dec is 3". Using 10/11/12 gives the same final digit but corrupts
+   the raw sum, creating FALSE Power Numbers in Oct–Dec and MISSING
+   real ones, e.g. PY 9 + Nov(2) = 11 CAUTION was previously invisible.)
    ───────────────────────────────────────────────────────── */
 function calcPM(py, monthNum) {
-  const raw = py + monthNum;
+  const cm  = reduceToSingle(monthNum);
+  const raw = py + cm;
   return { value: reduceToSingle(raw), compound: compoundTrail(raw) };
 }
 
@@ -190,15 +195,21 @@ function calcPM(py, monthNum) {
    ───────────────────────────────────────────────────────── */
 function calcPME(ess, pm) {
   const raw = ess + pm;
-  return { value: reduceToSingle(raw), compound: compoundTrail(raw) };
+  return { value: reduceToSingle(raw), compound: compoundTrail(raw), raw };
 }
 
 /* ─────────────────────────────────────────────────────────
    MCOM  —  Monthly Combiner
    Formula: reduce( PME + PM )
    ───────────────────────────────────────────────────────── */
-function calcMCOM(pme, pm) {
-  const raw = pme + pm;
+function calcMCOM(pme, pm, pmeRaw) {
+  // MASTER-NUMBER CARRY: if the PME raw sum is exactly 11/22/33 the master
+  // is retained for the MCOM sum (final digit is unchanged; the compound
+  // trail changes and can reveal a Power Number).
+  // Source: Module 5, Carol Royal case — "her PM is 5 and her PME 11.
+  // 5+11 = 16 … a 16/7 which was her MCOM."
+  const carry = (pmeRaw === 11 || pmeRaw === 22 || pmeRaw === 33) ? pmeRaw : pme;
+  const raw = carry + pm;
   return { value: reduceToSingle(raw), compound: compoundTrail(raw) };
 }
 
@@ -242,9 +253,12 @@ function buildHeaderData(fullName, birthDay, birthMonth, birthYear) {
   // then reduced. (e.g. 21-8-2000 → 2+1+8+2+0+0+0 = 13 → 4)
   const birthForceRaw = digitSum(birthDay) + digitSum(birthMonth) + digitSum(birthYear);
   const birthdayRaw   = birthForceRaw;
-  // ULTIMATE GOAL = reduced Expression  +  reduced Birth Force.
-  // Reduce each side FIRST, then add (never add the raw sums together).
-  const ugRaw         = reduceToSingle(totalSum) + reduceToSingle(birthForceRaw);
+  // ULTIMATE GOAL = raw Expression total + raw Birth Force total, reduced
+  // through the full compound trail. Verified against every printed chart in
+  // Milestone 2 Module 5: Putin 142+25=167/14/5, Alan 74+15=89/17/8,
+  // Carol 80+22=102/3, Julian 45+17=62/8. (Final digit is identical to the
+  // old reduce-first method; the trail — and any Power Number in it — is not.)
+  const ugRaw         = totalSum + birthForceRaw;
 
   // PERSONALITY = consonants only (= full total − vowels). The outer self.
   const totalConsonantSum = totalSum - totalVowelSum;
@@ -312,10 +326,11 @@ function buildChartData(fullName, birthDay, birthMonth, birthYear, maxAge = 120)
     const py    = calcPY(birthDay, birthMonth, year);
     const cy    = calcCY(year);
 
-    // NOTE: chained sums (COM/PM/PME/MCOM) always use the plain single-digit
-    // reduced value of the previous step. Power Numbers (11/13/16) are detected
-    // and HIGHLIGHTED from the compound trails, but they are NEVER substituted
-    // back into the math (doing so double-counts and throws off every later row).
+    // NOTE: chained sums (COM/PM/PME/MCOM) use the plain single-digit reduced
+    // value of the previous step, with ONE documented exception: a PME whose
+    // raw sum is a master number (11/22/33) is carried unreduced into MCOM
+    // (see calcMCOM — Carol Royal case, Module 5). Power Numbers (11/13/16)
+    // are detected from the compound trails, never substituted back in.
 
     const com   = age === 0
       ? { value: null, compound: '' }
@@ -326,7 +341,7 @@ function buildChartData(fullName, birthDay, birthMonth, birthYear, maxAge = 120)
     for (let m = 1; m <= 12; m++) {
       const pm   = calcPM(py.value, m);
       const pme  = calcPME(ess, pm.value);
-      const mcom = calcMCOM(pme.value, pm.value);
+      const mcom = calcMCOM(pme.value, pm.value, pme.raw);
       months.push({
         monthNum: m,
         ess, essCompound: essC,
